@@ -908,6 +908,63 @@ def expect_error(client: SshServiceClient, target_id: str, service: str,
         raise AssertionError(f"{service}: expected {expected_code}")
 
 
+def _start_stream_worker(
+    argv: list[str],
+    environment: dict[str, str],
+    *,
+    timeout: float = 8.0,
+) -> tuple[subprocess.Popen[str], queue.Queue[dict[str, object]], dict[str, object]]:
+    """Launch a CLI stream worker, retrying only Paramiko's transient mock KEX error."""
+    for attempt in range(3):
+        process = subprocess.Popen(
+            argv,
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            text=True,
+            encoding="utf-8",
+            bufsize=1,
+            env=environment,
+        )
+        if process.stdin is None or process.stdout is None:
+            process.kill()
+            process.wait(timeout=3)
+            raise RuntimeError("could not open the C++ worker pipes")
+
+        events: queue.Queue[dict[str, object]] = queue.Queue()
+
+        def read_events(stream: Any = process.stdout, out: queue.Queue[dict[str, object]] = events) -> None:
+            for line in stream:
+                out.put(json.loads(line))
+
+        threading.Thread(target=read_events, daemon=True).start()
+        try:
+            first_event = events.get(timeout=timeout)
+        except queue.Empty as error:
+            if process.poll() is None:
+                process.kill()
+                process.wait(timeout=3)
+            raise AssertionError("C++ worker did not produce an initial event") from error
+
+        if (
+            first_event.get("type") == "error"
+            and first_event.get("code") == "ssh_handshake_failed"
+            and attempt < 2
+        ):
+            if process.poll() is None:
+                process.kill()
+            process.wait(timeout=3)
+            print(
+                "Transient Paramiko mock key-exchange failure; "
+                f"retrying before authentication ({attempt + 1}/2).",
+                file=sys.stderr,
+            )
+            time.sleep(0.05 * (2**attempt))
+            continue
+        return process, events, first_event
+    raise AssertionError("unreachable")
+
+
 def exercise_cpp_terminal(
     service_binary: Path,
     root: Path,
@@ -923,29 +980,11 @@ def exercise_cpp_terminal(
         json.dumps({"listen_port": 8765, "api_token_env": "YUKINAL_TEST_API_TOKEN", "targets": [target]}),
         encoding="utf-8",
     )
-    process = subprocess.Popen(
+    process, events, ready = _start_stream_worker(
         [str(service_binary), "--config", str(terminal_config), "--terminal", "--cols", "80", "--rows", "24"],
-        stdin=subprocess.PIPE,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.DEVNULL,
-        text=True,
-        encoding="utf-8",
-        bufsize=1,
-        env=environment,
+        environment,
     )
-    if process.stdin is None or process.stdout is None:
-        process.kill()
-        raise RuntimeError("could not open the C++ terminal worker pipes")
-
-    events: queue.Queue[dict[str, object]] = queue.Queue()
-
-    def read_events() -> None:
-        assert process.stdout is not None
-        for line in process.stdout:
-            events.put(json.loads(line))
-
-    reader = threading.Thread(target=read_events, daemon=True)
-    reader.start()
+    assert process.stdin is not None
 
     def next_event() -> dict[str, object]:
         try:
@@ -954,7 +993,6 @@ def exercise_cpp_terminal(
             raise AssertionError("C++ terminal worker did not produce an event") from error
 
     try:
-        ready = next_event()
         if keyboard_interactive:
             if ready.get("type") != "auth_prompt":
                 raise AssertionError(f"C++ terminal did not surface the SSH challenge: {ready!r}")
@@ -1118,26 +1156,16 @@ def exercise_cpp_sftp_streams(
         encoding="utf-8",
     )
 
-    download = subprocess.Popen(
+    download, download_events, ready = _start_stream_worker(
         [str(service_binary), "--config", str(sftp_config), "--sftp-download", "--path", "/large.bin"],
-        stdin=subprocess.PIPE,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.DEVNULL,
-        text=True,
-        encoding="utf-8",
-        bufsize=1,
-        env=environment,
+        environment,
     )
-    if download.stdout is None:
-        download.kill()
-        raise RuntimeError("could not open the C++ SFTP download output pipe")
     try:
-        ready = json.loads(download.stdout.readline())
         if ready.get("type") != "ready":
             raise AssertionError(f"C++ SFTP download did not become ready: {ready!r}")
         content = bytearray()
         while True:
-            event = json.loads(download.stdout.readline())
+            event = download_events.get(timeout=8)
             if event.get("type") == "data":
                 content.extend(base64.b64decode(str(event.get("data", "")), validate=True))
             elif event.get("type") == "closed":
@@ -1156,21 +1184,12 @@ def exercise_cpp_sftp_streams(
             download.wait(timeout=3)
 
     upload_content = bytes((index * 31) % 256 for index in range(240_000))
-    upload = subprocess.Popen(
+    upload, upload_events, ready = _start_stream_worker(
         [str(service_binary), "--config", str(sftp_config), "--sftp-upload-exclusive", "--path", "/transfer-stream.bin"],
-        stdin=subprocess.PIPE,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.DEVNULL,
-        text=True,
-        encoding="utf-8",
-        bufsize=1,
-        env=environment,
+        environment,
     )
-    if upload.stdin is None or upload.stdout is None:
-        upload.kill()
-        raise RuntimeError("could not open the C++ SFTP upload worker pipes")
+    assert upload.stdin is not None
     try:
-        ready = json.loads(upload.stdout.readline())
         if ready.get("type") != "ready":
             raise AssertionError(f"C++ SFTP upload did not become ready: {ready!r}")
         chunk_size = 32 * 1024
@@ -1180,7 +1199,7 @@ def exercise_cpp_sftp_streams(
             upload.stdin.write(json.dumps(frame) + "\n")
         upload.stdin.write(json.dumps({"type": "close"}) + "\n")
         upload.stdin.flush()
-        closed = json.loads(upload.stdout.readline())
+        closed = upload_events.get(timeout=8)
         if closed.get("type") != "closed" or closed.get("bytes") != len(upload_content):
             raise AssertionError(f"C++ SFTP upload returned an invalid completion: {closed!r}")
         if upload.wait(timeout=8) != 0:
@@ -1192,38 +1211,37 @@ def exercise_cpp_sftp_streams(
             upload.kill()
             upload.wait(timeout=3)
 
-    existing = subprocess.run(
+    existing, _existing_events, existing_event = _start_stream_worker(
         [str(service_binary), "--config", str(sftp_config), "--sftp-upload-exclusive", "--path", "/settings.toml"],
-        input="",
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        timeout=8,
-        env=environment,
+        environment,
     )
-    if existing.returncode == 0 or json.loads(existing.stdout.splitlines()[0]).get("type") != "error":
-        raise AssertionError("C++ SFTP exclusive upload accepted an existing destination")
-
-    failed_upload = subprocess.Popen(
-        [str(service_binary), "--config", str(sftp_config), "--sftp-upload-exclusive", "--path", "/stream-failure.bin"],
-        stdin=subprocess.PIPE,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.DEVNULL,
-        text=True,
-        encoding="utf-8",
-        bufsize=1,
-        env=environment,
-    )
-    if failed_upload.stdin is None or failed_upload.stdout is None:
-        failed_upload.kill()
-        raise RuntimeError("could not open the C++ SFTP failure-case pipes")
     try:
-        ready = json.loads(failed_upload.stdout.readline())
+        if existing.stdin is not None:
+            existing.stdin.close()
+        if (
+            existing.wait(timeout=8) == 0
+            or existing_event.get("type") != "error"
+            or existing_event.get("code") == "ssh_handshake_failed"
+        ):
+            raise AssertionError(
+                f"C++ SFTP exclusive upload accepted an existing destination: {existing_event!r}"
+            )
+    finally:
+        if existing.poll() is None:
+            existing.kill()
+            existing.wait(timeout=3)
+
+    failed_upload, failed_events, ready = _start_stream_worker(
+        [str(service_binary), "--config", str(sftp_config), "--sftp-upload-exclusive", "--path", "/stream-failure.bin"],
+        environment,
+    )
+    assert failed_upload.stdin is not None
+    try:
         if ready.get("type") != "ready":
             raise AssertionError(f"C++ SFTP cleanup case did not become ready: {ready!r}")
         failed_upload.stdin.write(json.dumps({"type": "data", "data": "%%%"}) + "\n")
         failed_upload.stdin.flush()
-        failure = json.loads(failed_upload.stdout.readline())
+        failure = failed_events.get(timeout=8)
         if failure.get("type") != "error":
             raise AssertionError(f"C++ SFTP upload accepted malformed input: {failure!r}")
         if failed_upload.wait(timeout=5) == 0:
