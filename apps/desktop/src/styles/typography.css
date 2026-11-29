@@ -1,25 +1,31 @@
 @font-face { font-family: "Orbitron"; src: url("../assets/fonts/Orbitron-Variable.ttf") format("truetype"); font-weight: 400 900; font-style: normal; font-display: swap; }
 
-/* A shared desktop type scale. The saved UI size remains the user's body size. */
+/* Eye-friendly Windows 2K/4K type scale paired with Noto Sans SC Variable Font.
+   Avoids wispy 400-weight micro-captions and restores crisp ClearType legibility. */
 :root, .app-shell {
-  --text-caption: max(11px, calc(var(--ui-font-size, 14px) - 3px));
-  --text-label: max(12px, calc(var(--ui-font-size, 14px) - 2px));
-  --text-small: max(12px, calc(var(--ui-font-size, 14px) - 1px));
-  --text-body: var(--ui-font-size, 14px);
-  --text-subheading: calc(var(--ui-font-size, 14px) + 2px);
-  --text-heading: calc(var(--ui-font-size, 14px) + 4px);
-  --text-title: calc(var(--ui-font-size, 14px) + 10px);
+  --ui-font-size: 14.5px;
+  --text-caption: max(12.5px, calc(var(--ui-font-size, 14.5px) - 2px));
+  --text-label: max(13.5px, calc(var(--ui-font-size, 14.5px) - 1px));
+  --text-small: max(14px, calc(var(--ui-font-size, 14.5px) - 0.5px));
+  --text-body: var(--ui-font-size, 14.5px);
+  --text-subheading: calc(var(--ui-font-size, 14.5px) + 2px);
+  --text-heading: calc(var(--ui-font-size, 14.5px) + 5.5px);
+  --text-title: calc(var(--ui-font-size, 14.5px) + 8.5px);
 }
 
 .app-shell {
-  line-height: 1.5;
+  font-weight: 450;
+  line-height: 1.65;
+  letter-spacing: 0.008em;
+  font-optical-sizing: auto;
+  text-rendering: optimizeLegibility;
 }
 
-.app-shell :is(button, input, select, textarea) { font-family: var(--font-ui); }
-.app-shell :is(h1, h2, h3, h4, strong, b) { font-weight: 600; }
+.app-shell :is(button, input, select, textarea) { font-family: var(--font-ui); font-weight: 450; }
+.app-shell :is(h1, h2, h3, h4, strong, b) { font-weight: 600; letter-spacing: -0.01em; }
 .app-shell :is(.settings-card, .section-block, .project-card) { padding: var(--space-card); }
-.app-shell :is(.settings-field, .settings-fact, .form-field) { line-height: 1.5; }
+.app-shell :is(.settings-field, .settings-fact, .form-field) { line-height: 1.65; }
 .app-shell :is(.settings-field, .field-label, .form-label, .button-primary, .button-secondary) { font-size: var(--text-small); }
 .app-shell :is(.form-input, .form-select) { min-height: var(--height-control); font-size: var(--text-small); }
 .app-shell :is(.button-primary, .button-secondary) { min-height: var(--height-control); }
-.app-shell :is(code, pre, .log-row code, .file-preview-content) { font-family: var(--font-terminal); }
+.app-shell :is(code, pre, .log-row code, .file-preview-content) { font-family: var(--font-terminal); font-weight: 500; }

@@ -46,3 +46,541 @@
   .native-workspace .getting-started-header > button { margin-top: 0; }
   .native-workspace .getting-started h2 { font-size: var(--text-title); }
 }
+
+/* ==========================================================================
+   Windows 11 Fluent Frosted Light Glass Shell (Mica / Acrylic)
+   Faithful to the original cool ice-slate & frosted-white Yukinal aesthetic.
+   ========================================================================== */
+.windows-fluent-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+  background: var(--bg-gradient, #eef2f8);
+  color: var(--text);
+  font-family: var(--font-ui);
+}
+
+/* ── Top Windows 11 Titlebar & Fluent Navigation ────────────────────────── */
+.windows-fluent-titlebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  height: 46px;
+  min-height: 46px;
+  padding: 0 0 0 14px;
+  background: var(--glass-titlebar);
+  backdrop-filter: var(--glass-blur-heavy);
+  -webkit-backdrop-filter: var(--glass-blur-heavy);
+  border-bottom: 1px solid var(--edge-normal);
+  box-shadow: var(--glass-specular);
+  z-index: 100;
+  user-select: none;
+}
+
+.windows-titlebar-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  height: 100%;
+}
+
+.windows-brand-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px 4px 4px;
+  border: 0;
+  border-right: 1px solid var(--edge-normal);
+  border-radius: 6px 0 0 6px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.windows-brand-badge:hover {
+  color: var(--accent);
+}
+
+.windows-brand-logo {
+  display: block;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 1px solid var(--edge-normal);
+  -webkit-user-drag: none;
+}
+
+.windows-brand-title {
+  display: inline-block;
+  font-family: "Orbitron", var(--font-ui);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.windows-brand-title::first-letter {
+  color: var(--brand-initial);
+}
+
+.windows-titlebar-context {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Center Command / Search Capsule */
+.windows-titlebar-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 260px;
+  max-width: 400px;
+  min-width: 220px;
+}
+
+.windows-search-capsule {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 32px;
+  padding: 0 8px 0 12px;
+  border-radius: 8px;
+  background: var(--search-bg);
+  border: 1px solid var(--edge-normal);
+  box-shadow: var(--glass-specular);
+  color: var(--faint);
+  font-size: 13px;
+  text-align: left;
+  transition: all 0.15s ease;
+}
+
+.windows-search-capsule:hover {
+  background: var(--search-bg-hover);
+  border-color: var(--info-line);
+  color: var(--muted);
+}
+
+.windows-search-capsule .search-icon {
+  flex-shrink: 0;
+  color: var(--faint);
+}
+
+.windows-search-capsule .search-placeholder {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.windows-search-capsule .search-shortcut {
+  padding: 2px 6px;
+  border-radius: 5px;
+  border: 1px solid var(--edge-normal);
+  background: var(--kbd-bg);
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+/* Right Controls & Authentic Windows 11 Caption Buttons */
+.windows-titlebar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+  flex-shrink: 0;
+}
+
+.windows-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--edge-normal);
+  background: var(--search-bg);
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 500;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+  white-space: nowrap;
+}
+
+.windows-theme-toggle:hover {
+  background: var(--search-bg-hover);
+  border-color: var(--edge-emphasis);
+  color: var(--text);
+}
+
+.windows-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--ok-surface);
+  border: 1px solid var(--ok-line);
+  font-size: 12px;
+  color: var(--success);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.windows-status-pill .status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--connection-connected);
+}
+
+.windows-caption-buttons {
+  display: flex;
+  height: 100%;
+  margin-left: 4px;
+}
+
+.windows-caption-btn {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  transition: background-color 0.12s ease, color 0.12s ease;
+  cursor: default;
+}
+
+.windows-caption-btn:hover {
+  background: var(--material-hover);
+  color: var(--text);
+}
+
+.windows-caption-btn.is-close:hover {
+  background: #e81123;
+  color: #ffffff;
+}
+
+/* ── Shell Body & Balanced 3-Column Spatial Architecture ────────────────── */
+.windows-shell-body {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+}
+
+.windows-shell-body .app-shell.ai-first {
+  background: transparent;
+  gap: 0;
+}
+
+/* Eliminate duplicate logo in sidebar since the Windows titlebar owns it */
+.windows-shell-body .ai-first .workspace-brand {
+  display: none;
+}
+
+/* Balanced 3-column layout matching Yukinal.fig:
+   [Left Frosted Sidebar] | [Wide Center Dashboard / Inspector] | [Right Frosted AI Agent] */
+@media (min-width: 1024px) {
+  .windows-shell-body .app-shell.ai-first {
+    --workspace-nav-width: clamp(236px, 18vw, 272px);
+    --workspace-agent-width: clamp(330px, 27vw, 410px);
+    --workspace-side-inset: 16px;
+    grid-template-columns: var(--workspace-nav-width) minmax(0, 1fr) var(--workspace-agent-width);
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-areas: "sidebar main agent";
+  }
+
+  .windows-shell-body .app-shell.ai-first > .workspace-sidebar {
+    grid-area: sidebar;
+    padding: 14px 12px;
+    background: var(--glass-sidebar);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border-right: 1px solid var(--edge-normal);
+  }
+
+  .windows-shell-body .app-shell.ai-first > .workspace-inspector {
+    grid-area: main;
+    display: flex !important;
+    background: var(--glass-main);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+
+  .windows-shell-body .app-shell.ai-first > .ai-workspace-column {
+    grid-area: agent;
+    display: flex !important;
+    padding: 12px 12px 12px 0;
+    background: var(--glass-main);
+  }
+
+  .windows-shell-body .ai-first .context-toggle,
+  .windows-shell-body .ai-first .context-close {
+    display: none;
+  }
+}
+
+/* Full-bleed Terminal and Files panes inside the center workspace */
+.windows-shell-body .workspace-content.is-full-bleed {
+  display: flex;
+  flex-direction: column;
+  padding: 12px 20px 16px;
+  overflow: hidden;
+}
+
+.windows-shell-body .workspace-content.is-full-bleed > .workspace-pages {
+  display: flex;
+  flex: 1 1 0;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.workspace-terminal-host {
+  display: flex;
+  flex: 1 1 0;
+  min-height: 0;
+  flex-direction: column;
+  border: 1px solid var(--console-border, rgba(148, 163, 184, 0.22));
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--surface-console, #131c2b);
+  box-shadow: var(--shadow-card);
+}
+
+.workspace-terminal-host[hidden] {
+  display: none !important;
+}
+
+.workspace-terminal-host .terminal-page {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  background: var(--surface-console, #131c2b);
+  color: var(--console-text, #e2e8f0);
+}
+
+.workspace-terminal-host .terminal-toolbar {
+  background: var(--surface-console-raised, #1a2538);
+  border-bottom: 1px solid var(--console-border, rgba(148, 163, 184, 0.18));
+  color: #cbd5e1;
+  padding: 8px 14px;
+}
+
+.workspace-terminal-host .terminal-toolbar .section-heading-inline {
+  color: #f1f5f9;
+}
+
+.workspace-terminal-host .terminal-toolbar .terminal-toolbar-note {
+  color: #cbd5e1;
+}
+
+.workspace-terminal-host .terminal-toolbar .terminal-paste-button {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(148, 163, 184, 0.28);
+  color: #f1f5f9;
+}
+
+.workspace-terminal-host .terminal-toolbar .terminal-paste-button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(148, 163, 184, 0.45);
+  color: #ffffff;
+}
+
+.workspace-terminal-host .terminal-shell {
+  --bg: #171717;
+  --text: #f0f0f0;
+  flex: 1 1 0;
+  min-height: 0;
+  padding: 14px;
+  border: 0;
+  border-radius: 0;
+  background: #171717;
+}
+
+.windows-shell-body .workspace-content.is-full-bleed .remote-files-page {
+  flex: 1 1 0;
+  min-height: 0;
+  max-width: none;
+  border: 1px solid var(--edge-normal);
+  border-radius: 14px;
+  background: var(--panel-raised);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+.windows-shell-body .agent-panel.agent-workspace {
+  background: var(--glass-agent);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--edge-normal);
+  border-radius: 14px;
+  box-shadow: var(--shadow-frame);
+}
+
+/* Windows 11 NavigationView active accent indicator pill on sidebar items */
+.windows-shell-body .workspace-nav-item,
+.windows-shell-body .server-list-item .server-row {
+  position: relative;
+  border-radius: 10px;
+  transition: background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.windows-shell-body .workspace-nav-item.is-active,
+.windows-shell-body .server-list-item .server-row.server-row-selected {
+  background: var(--nav-selected-bg);
+  border-color: var(--edge-emphasis);
+  box-shadow: var(--shadow-card);
+  color: var(--text);
+}
+
+.windows-shell-body .workspace-nav-item.is-active::before,
+.windows-shell-body .server-list-item .server-row.server-row-selected::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 18px;
+  border-radius: 0 3px 3px 0;
+  background: var(--brand-initial);
+}
+
+.windows-shell-body .server-list-item .server-row:hover:not(.server-row-selected) {
+  background: var(--nav-hover-bg);
+  border-color: var(--edge-subtle);
+}
+
+.windows-shell-body .server-row-main {
+  min-height: 52px;
+  padding: 8px 10px 8px 12px;
+}
+
+.windows-shell-body .server-row-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.windows-shell-body .server-row-detail {
+  font-size: 12.5px;
+  font-weight: 450;
+  font-family: var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  color: var(--faint);
+}
+
+.windows-shell-body .server-search {
+  background: var(--search-bg);
+  border: 1px solid var(--edge-normal);
+  box-shadow: var(--shadow-inset);
+}
+
+/* User chat bubble: soft ice-blue frosted pill matching Yukinal.fig */
+.windows-shell-body .ai-first .agent-entry-user {
+  background: var(--bubble-user-bg);
+  border: 1px solid var(--bubble-user-border);
+  color: var(--text);
+  box-shadow: var(--shadow-card);
+}
+
+.windows-shell-body .ai-first .agent-composer-shell {
+  background: var(--composer-surface);
+  border: 1px solid var(--edge-normal);
+  box-shadow: var(--shadow-card);
+}
+
+.windows-shell-body .ai-first .agent-composer-shell:focus-within {
+  border-color: var(--focus-line);
+  box-shadow: var(--shadow-focus);
+}
+
+/* ── Bottom Windows 11 Mica Status Bar ──────────────────────────────────── */
+.windows-fluent-statusbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 32px;
+  min-height: 32px;
+  padding: 0 14px;
+  background: var(--glass-statusbar);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-top: 1px solid var(--edge-normal);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--muted);
+  user-select: none;
+  z-index: 100;
+}
+
+.windows-statusbar-left,
+.windows-statusbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.statusbar-connection {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.statusbar-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--connection-connected);
+}
+
+.statusbar-dot.is-error {
+  background: var(--connection-error);
+}
+
+.statusbar-dot.is-connecting {
+  background: var(--connection-connecting);
+}
+
+.statusbar-dot.is-disconnected {
+  background: var(--connection-disconnected);
+}
+
+.windows-fluent-statusbar .sep {
+  color: var(--edge-emphasis);
+}
+
+.windows-fluent-statusbar .mono {
+  font-family: var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  font-size: 12.5px;
+  font-weight: 450;
+  color: var(--muted);
+}

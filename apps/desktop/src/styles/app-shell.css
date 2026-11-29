@@ -67,10 +67,13 @@ body,
 
 body {
   margin: 0;
-  background: var(--bg);
+  background: var(--bg-gradient, var(--bg));
+  background-attachment: fixed;
   color: var(--text);
-  font-size: var(--ui-font-size, 14px);
-  -webkit-font-smoothing: antialiased;
+  font-size: var(--ui-font-size, 14.5px);
+  font-weight: 450;
+  -webkit-font-smoothing: auto;
+  font-optical-sizing: auto;
 }
 
 button,

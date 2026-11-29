@@ -28,9 +28,10 @@
 .connection-empty small { color: var(--faint); line-height: 1.7; }
 .compact-empty { gap: 10px; padding: 24px 8px; }
 .file-preview-empty p { margin-bottom: 5px; }/* A restrained hierarchy, with text sizes that follow the user's preference. */
-.form-input, .agent-entry, .muted-copy, .provider-name, .server-row-name{ font-size: var(--ui-font-size, 14px); }.server-tab, .button-primary, .button-secondary, .field-label, .server-row-detail, .settings-card-header p:last-child, .settings-page-heading > p:last-child, .settings-fact dd, .agent-empty p, .empty-state p{ font-size: calc(var(--ui-font-size, 14px) - 1px); line-height: 1.65; }
+.form-input, .agent-entry, .muted-copy, .provider-name, .server-row-name { font-size: var(--text-body); }
+.server-tab, .button-primary, .button-secondary, .field-label, .server-row-detail, .settings-card-header p:last-child, .settings-page-heading > p:last-child, .settings-fact dd, .agent-empty p, .empty-state p { font-size: var(--text-label); line-height: 1.65; }
 .eyebrow, .server-row-env, .server-status-pill, .settings-storage-note, .agent-status, .agent-notice,
-.provider-meta, .form-hint, .section-note, .metric-hint, .server-facts dt { font-size: calc(var(--ui-font-size, 14px) - 2px); }
+.provider-meta, .form-hint, .section-note, .metric-hint, .server-facts dt { font-size: var(--text-caption); }
 .rail-button { font-size: var(--text-caption); }
 .server-row-env { flex-shrink: 0; }
 .form-input { min-height: 38px; }

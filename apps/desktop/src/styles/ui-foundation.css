@@ -6,7 +6,7 @@
   box-sizing: border-box;
 }
 html {
-  color-scheme: dark;
+  color-scheme: light;
   overflow: hidden;
 }
 
@@ -451,26 +451,26 @@ summary:focus-visible,
 }
 
 .button-secondary{
-  border: 1px solid var(--line-strong);
-  background: var(--surface-3);
-  color: var(--muted);
+  border: 1px solid var(--edge-normal);
+  background: var(--panel-raised);
+  color: var(--text);
 }
 
 .button-secondary:hover:not(:disabled){
-  border-color: var(--accent);
-  background: var(--ok-surface);
+  border-color: var(--info-line);
+  background: var(--info-surface);
   color: var(--accent);
 }
 
 .button-primary {
-  border: 1px solid var(--ok-line);
+  border: 1px solid var(--accent-strong);
   background: var(--accent);
   color: var(--on-accent);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .button-primary:hover:not(:disabled) {
-  background: var(--text);
+  background: var(--accent-strong);
   color: var(--on-accent);
 }
 

@@ -1,6 +1,6 @@
 {
   "name": "yukinal",
-  "version": "2.1.0",
+  "version": "2.1.5",
   "private": true,
   "type": "module",
   "description": "AI-native Remote Development & Infrastructure Workspace",

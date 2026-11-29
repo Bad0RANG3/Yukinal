@@ -12,7 +12,7 @@ controlled AI Agent with a hardened, structured SSH service.
 [**English**](README.md) · [中文](README.zh-CN.md)
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
-[![Version](https://img.shields.io/badge/interface-2.1.0-informational.svg)](./packages/shared/src/version.ts)
+[![Version](https://img.shields.io/badge/interface-2.1.5-informational.svg)](./packages/shared/src/version.ts)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-6f42c1.svg)](#build-and-run)
 [![Python](https://img.shields.io/badge/python-3.11%2B-3776ab.svg)](./agent/README.md)
 [![Node](https://img.shields.io/badge/node-%3E%3D24-339933.svg)](package.json)
@@ -22,15 +22,15 @@ controlled AI Agent with a hardened, structured SSH service.
 
 ---
 
-> **Release: `2.1.0`.** This release closes the plan-settlement loop that the
-> previous release left open: the Agent can now record evidence, findings and a
-> decision brief, settle evidence, decision and verification steps across runs,
-> and stop in `waiting_user` when a brief needs your decision instead of failing
-> the task. The five approval-free fixed reads moved onto their own structured
-> `read_probe` route. A full run against a real server and a real provider —
-> evidence, plan, brief, your approval, an approved command, verification — now
-> reaches a completed plan and a completed task.
-> See the [release notes](./docs/releases/2.1.0.md) and
+> **Release: `2.1.5`.** This release refactors the desktop workspace UI: it
+> restores Yukinal's original neutral graphite palette, muted mineral accents,
+> and brand mark with subtle Windows 11 frosted glass layers and dark/light
+> theme switching, locks in a stable 3-column layout (fixed sidebar, unified
+> 6-tab server workspace with persistent terminals, permanently docked right
+> AI Agent panel), restructures server overview KPI cards, and improves
+> eye-friendly CJK/numeric typography without altering SSH or approval
+> boundaries.
+> See the [release notes](./docs/releases/2.1.5.md) and
 > [delivery status](./docs/release.md) for evidence and package availability.
 > Windows NSIS, macOS DMG, and Debian Linux packages are built by CI. Packages
 > remain unsigned; the macOS application is not notarized.

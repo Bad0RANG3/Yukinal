@@ -336,7 +336,7 @@ export function TerminalPane({ active, serverId }: { active: boolean; serverId?:
           </button>
         </div>
       )}
-      <div ref={containerRef} className="terminal-shell" aria-label="SSH 终端" />
+      <div ref={containerRef} className="terminal-shell" data-theme="dark" aria-label="SSH 终端" />
     </section>
   );
 }

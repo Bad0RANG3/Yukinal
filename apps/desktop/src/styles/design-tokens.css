@@ -12,7 +12,7 @@
   --card-radius: var(--radius-card);
   --ai-frame-radius: var(--radius-panel);
 
-  --font-ui: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  --font-ui: "Noto Sans SC", "HarmonyOS Sans SC", "MiSans", "PingFang SC", "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", sans-serif;
   --font-terminal: "JetBrains Mono NL", "JetBrains Mono", "Cascadia Mono", Consolas, "Microsoft YaHei UI", monospace;
   --focus-width: 2px;
   --focus-offset: 2px;

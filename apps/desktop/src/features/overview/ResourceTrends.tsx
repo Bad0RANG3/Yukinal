@@ -29,17 +29,26 @@ function ResourceChart({ metric, label, note, current, samples }: {
   const description = points.length
     ? `${points.length} 次有效采样，纵轴 0 到 100%。${points.length === 1 ? "只有一个采样点，等待积累趋势。" : "缺失读数或采集中断处不连线。"}`
     : "尚无可用采样，不绘制趋势。";
-  return <figure className={`overview-resource-trend overview-resource-trend-${state}`}>
-    <figcaption><span>{label}{note ? <small>{note}</small> : null}</span><strong aria-label={`当前${label}${valueLabel}`}>{current === undefined ? "—" : percent(current)}</strong></figcaption>
+  return <figure className={`overview-resource-trend overview-resource-trend-${state}`} data-metric={metric}>
+    <figcaption>
+      <span className="overview-trend-label">
+        <span className="overview-trend-dot" aria-hidden="true" />
+        {label}{note ? <small>{note}</small> : null}
+      </span>
+      <strong aria-label={`当前${label}${valueLabel}`}>{current === undefined ? "—" : percent(current)}</strong>
+    </figcaption>
+    <div className="overview-resource-bar" aria-hidden="true">
+      <div className="overview-resource-bar-fill" style={{ width: `${current === undefined ? 0 : Math.min(100, Math.max(0, current))}%` }} />
+    </div>
     <div className="overview-resource-plot">
       <svg viewBox="0 0 240 54" preserveAspectRatio="none" role="img" aria-labelledby={titleId}>
         <title id={titleId}>{`${label}使用率趋势，当前${valueLabel}。${description}`}</title>
-        <path className="overview-trend-grid" d="M4 4H236 M4 27H236 M4 50H236" />
+        <path className="overview-trend-grid" d="M4 8H236 M4 27H236 M4 46H236" />
         {segments.map((segment, index) => {
           const last = segment.at(-1)!;
           return <g key={index}>
             {segment.length > 1 ? <path className="overview-trend-line" d={segment.map((point, pointIndex) => `${pointIndex ? "L" : "M"}${point.x.toFixed(2)} ${point.y.toFixed(2)}`).join(" ")} /> : null}
-            <circle className="overview-trend-point" cx={last.x} cy={last.y} r="2.5"><title>{`${clock(last.collectedAt)} · ${percent(last.value)}`}</title></circle>
+            <circle className="overview-trend-point" cx={last.x} cy={last.y} r="3"><title>{`${clock(last.collectedAt)} · ${percent(last.value)}`}</title></circle>
           </g>;
         })}
       </svg>

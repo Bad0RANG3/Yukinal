@@ -1,5 +1,16 @@
 # 交付与发布
 
+## 2.1.5 验收范围（2026-11-29）
+
+本版为桌面 UI 重构与体验更新，后端 SSH/SFTP 与 Agent 安全策略链路无放宽。完整说明见[2.1.5 发行说明](./releases/2.1.5.md)。
+
+- 固定三栏工作区：左侧保留唯一服务器列表与主导航，中央统一提供「概览 / 终端 / 文件 / 日志 / 服务 / 活动」六视图并保持终端挂载，右侧 AI Agent 面板固定停靠不随视图切换跳动；
+- 恢复原有中性石墨色调（`#1d1d1d`–`#2b2b2b`）、矿物语义色与原始 `brand-mark.png` + `Orbitron` `YUKINAL` 标识，叠加适度磨砂玻璃层次与深浅双主题切换；
+- 重构主机概览指标卡片、系统属性瓦片与护眼排版（`Noto Sans SC` + ClearType、`tabular-nums`），保持终端字体栈与完整 ANSI 调色板不变；
+- 合入 CLI 流式测试中 Paramiko mock 瞬态 KEX 失败重试修复，并让状态栏版本直接绑定 `APP_VERSION`。
+
+门禁：本地 `pnpm check`（文档链接、发布卫生、秘密扫描、控制平面、Python Agent、共享包、桌面类型检查/663 项测试/生产构建、sidecar smoke）与 `git diff --check` 通过；原生 C++ 构建、CTest 与三平台安装器 smoke 由 `v2.1.5` GitHub Actions 工作流执行。
+
 ## 2.1.0 验收范围（2026-11-27）
 
 本版来自一次完整的实机 E2E 回归：真实 Provider、真实 SSH 目标，从创建目标任务开始，
@@ -42,18 +53,18 @@
 
 Windows 任务栏图标修复将 Yukinal ICO 资源嵌入 C++ 宿主可执行文件，主窗口和独立工作页窗口均显式设置小/大图标，并设置稳定的 Windows AppUserModelID；安装包快捷方式与宿主共用同一图标源。
 
-## 当前发行：2.1.0（2026-11-27）
+## 当前发行：2.1.5（2026-11-29）
 
-`v2.1.0` 是本次实机 E2E 回归与修复更新的正式版。`main` 保存源码，稳定标签触发三平台完整门禁、安装器 smoke 与正式 Release 发布；只有工作流全部成功后，GitHub Release 才包含本版安装包。
+`v2.1.5` 是桌面端石墨磨砂界面与固定三栏工作区重构的正式版。`main` 保存源码，稳定标签触发三平台完整门禁、安装器 smoke 与正式 Release 发布；只有工作流全部成功后，GitHub Release 才包含本版安装包。
 
-- [本版发行说明](./releases/2.1.0.md)、[变更记录](./changelog.md)
+- [本版发行说明](./releases/2.1.5.md)、[变更记录](./changelog.md)
 - [发行工作流与运行记录](https://github.com/Bad0RANG3/Yukinal/actions/workflows/release-candidate.yml)
-- [本版 GitHub Release](https://github.com/Bad0RANG3/Yukinal/releases/tag/v2.1.0)
-- 2026-10-20 及更早的发布记录见[变更记录](./changelog.md)与 Git 历史
+- [本版 GitHub Release](https://github.com/Bad0RANG3/Yukinal/releases/tag/v2.1.5)
+- 2026-11-27 及更早的发布记录见[变更记录](./changelog.md)与 Git 历史
 
 ## 本版交互
 
-文件、终端、日志、服务四按钮直接切换中央主界面，每次只显示一个工具视图。移除额外标签栏、新增标签菜单、分栏、展开和返回对话操作；Agent 对话在右侧浮栏继续。工具切换保留终端、目录、筛选与草稿，切换服务器后当前工具跟随目标并保留旧终端。详见[工作区交互说明](./workspace-tabs-spec.md)。本轮 UI 修订未改变后端执行和审批逻辑。
+固定三栏布局：左侧为「运维 / 设置」主导航与唯一服务器列表；中央主工作区通过统一六视图标签栏（概览、终端、文件、日志、服务、活动）直接切换视图并保持已打开终端挂载；右侧为固定停靠的 AI Agent 面板，跨视图切换不再位移。提供深色（默认中性石墨磨砂）与浅色磨砂主题切换。详见[工作区交互说明](./workspace-tabs-spec.md)。本轮 UI 重构未改变后端执行和审批逻辑。
 
 ## 发布验收
 
@@ -61,12 +72,12 @@ Windows 任务栏图标修复将 Yukinal ICO 资源嵌入 C++ 宿主可执行文
 | --- | --- |
 | Agent 能力（2.1.0） | **实机闭环通过**：真实 Provider 与一台真实 Linux 服务器上，从创建目标任务到计划 `completed`、任务 `completed`；5 步计划（证据、行动、决策、行动、验证）全部成功，5 次 `server.exec` 审批全部经人工批准后真实执行，免审批固定读在审计中标记 `not_required`。仅覆盖单目标，多目标并行与长时压力未测 |
 | Agent 能力（2.0.3 及以前） | **部分通过**：真实只读工具循环、持久计划结算和重启恢复、审批过期、host denylist 与桌面 autoconfig 联合工作、原生 UI 七项清单均已由 Computer Use/本地回归覆盖。真实多目标并行/长时压力与当前源码安装版 GUI 尚未验收 |
-| UI 自动回归 | `pnpm check`：桌面 661 项通过；类型检查与生产构建通过 |
-| Windows 任务栏图标 | Windows C++ 宿主编译嵌入 Yukinal ICO，主窗口和独立工作页窗口均设置图标；正式 installer smoke 由 v2.1.0 发布工作流验证 |
-| 浏览器交互 | 模拟数据下检查 1381×1244、1024×768、390×844；连续切换四工具、跨服务器终端恢复、目录/筛选/草稿保留、参考面板恢复、弹层边界、Escape/外部关闭及焦点恢复；控制台无错误 |
+| UI 自动回归 | `pnpm check`：桌面 663 项通过；类型检查与生产构建通过 |
+| Windows 任务栏图标 | Windows C++ 宿主编译嵌入 Yukinal ICO，主窗口和独立工作页窗口均设置图标；正式 installer smoke 由 v2.1.5 发布工作流验证 |
+| 浏览器交互 | 模拟数据下验证深色/浅色石墨磨砂主题切换、固定三栏布局（右侧 Agent 面板跨视图切换零位移）、统一六视图切换与主机概览卡片层级；控制台无错误 |
 | 模拟用量 | 仅开发 fixture 的 `diagnostics=tokens` 或 `diagnostics=1`，不代表真实 Provider 消耗 |
-| 发行整理复核 | 更新依赖后，workspace 类型检查、共享库构建、桌面生产构建、文档链接、发布卫生与秘密扫描通过；`pnpm audit` 未发现已知漏洞 |
-| 三平台本版安装包 | 以 `v2.1.0` 对应成功 workflow 的完整门禁、冻结 Agent、安装包构建和安装/卸载 smoke 为准 |
+| 发行整理复核 | workspace 类型检查、共享库构建、桌面生产构建、文档链接、发布卫生与秘密扫描通过 |
+| 三平台本版安装包 | 以 `v2.1.5` 对应成功 workflow 的完整门禁、冻结 Agent、安装包构建和安装/卸载 smoke 为准 |
 | 签名/公证 | 安装包未签名，macOS 应用未公证 |
 | 其他环境组合 | 本次确认针对 Agent 能力；未新增逐端点、三平台 GUI 拖放或升级组合的公开验收记录 |
 

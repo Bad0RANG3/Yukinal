@@ -140,7 +140,36 @@
 .project-repository-list span, .project-muted { overflow: hidden; color: var(--muted); font-size: var(--text-caption); text-overflow: ellipsis; white-space: nowrap; }
 .project-empty { min-height: 260px; }
 
-.service-list, .log-list { background: var(--surface-2); }
+.service-list, .log-list {
+  background: var(--panel-raised);
+  border-radius: 12px;
+  box-shadow: var(--shadow-card);
+}
+.log-list {
+  background: var(--surface-console, #131c2b);
+  border-color: var(--console-border, rgba(148, 163, 184, 0.2));
+  color: var(--console-text, #e2e8f0);
+}
+.log-list .log-row {
+  border-bottom-color: rgba(148, 163, 184, 0.12);
+}
+.log-list .log-line-number {
+  color: #64748b;
+}
+.log-list .log-level-info {
+  color: #93c5fd;
+}
+.log-list .log-level-warning {
+  color: #fbbf24;
+}
+.log-list .log-level-error {
+  color: #f87171;
+}
+.log-list .log-row code {
+  color: #e2e8f0;
+  font-size: 12.5px;
+  line-height: 1.6;
+}
 .workspace-inspector .log-list { max-height: none; overflow: visible; }
 .project-card-meta { color: var(--muted); }
 .project-card { padding: var(--space-card); }

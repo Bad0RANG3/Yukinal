@@ -31,8 +31,11 @@
   padding: var(--workspace-side-inset);
 }
 .ai-first .workspace-brand { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 8px; margin-bottom: 8px; }
+.ai-first .workspace-brand-logo { width: 20px; height: 20px; border-radius: 5px; object-fit: cover; flex-shrink: 0; }
 .ai-first .workspace-brand > span { display: inline-block; font-family: "Orbitron", var(--font-ui); font-size: 17px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; }
 .ai-first .workspace-brand > span::first-letter { color: var(--brand-initial); }
+.ai-first .workspace-brand-theme { margin-left: auto; width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--edge-subtle); border-radius: var(--radius-control); background: var(--material-rest); color: var(--muted); }
+.ai-first .workspace-brand-theme:hover { background: var(--material-hover); border-color: var(--edge-normal); color: var(--text); }
 .ai-first .workspace-navigation { display: flex; flex: 0 0 auto; flex-direction: column; gap: 2px; }
 .ai-first .workspace-nav-item { display: flex; align-items: center; width: 100%; gap: 8px; min-height: 32px; padding: 5px 8px; border: 1px solid transparent; border-radius: var(--radius-control); background: transparent; color: var(--muted); font-size: var(--text-label); text-align: left; line-height: 1.5; }
 .ai-first .workspace-nav-item > svg { flex: 0 0 20px; width: 20px; height: 16px; }

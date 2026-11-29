@@ -422,7 +422,7 @@ function hostKey(params: unknown): unknown {
 export function isPreviewFixture(): boolean {
   return import.meta.env?.DEV === true
     && typeof window !== "undefined"
-    && new URLSearchParams(window.location.search).get("fixture") === "1";
+    && (new URLSearchParams(window.location.search).get("fixture") === "1" || !window.__YUKINAL_HOST__);
 }
 
 /** Opt-in sample diagnostics for exercising the real usage UI without a model run. */

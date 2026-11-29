@@ -1,30 +1,163 @@
-/* Default graphite skin. Component styles only consume this semantic palette.
-   Keep the fused native/React surfaces neutral: native chrome is not filtered. */
+/* Yukinal Neutral Graphite Frosted Glass (Windows 11 Mica / Acrylic) palette.
+   Restores the original neutral graphite tone (#1d1d1d–#2b2b2b) and restrained
+   mineral content hues (#91cba4, #92b3a0, #8aaecb, #d3b076, #d18b8b), paired
+   with a matching neutral paper-graphite light mode. */
 :root {
-  --bg: #1d1d1d;
-  --panel: var(--bg);
-  --panel-soft: #212121;
-  --panel-raised: #2b2b2b;
-  --surface-1: #1e1e1e;
-  --surface-2: #252525;
-  --surface-3: #2c2c2c;
-  --surface-4: #363636;
+  --bg: #ececec;
+  --bg-gradient:
+    radial-gradient(ellipse 70% 52% at 14% 8%, rgba(145, 203, 164, 0.14) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 48% at 86% 12%, rgba(138, 174, 203, 0.13) 0%, transparent 58%),
+    linear-gradient(180deg, #efefef 0%, #eaeaea 55%, #ececec 100%);
+
+  --panel: rgba(242, 242, 242, 0.84);
+  --panel-soft: rgba(235, 235, 235, 0.82);
+  --panel-raised: rgba(250, 250, 250, 0.92);
+  --surface-1: rgba(244, 244, 244, 0.86);
+  --surface-2: rgba(249, 249, 249, 0.90);
+  --surface-3: rgba(238, 238, 238, 0.94);
+  --surface-4: rgba(226, 226, 226, 0.94);
+  --surface-console: #1b1b1b;
+  --surface-console-raised: #222222;
+  --console-text: #f0f0f0;
+  --console-muted: #a2a2a2;
+  --console-border: rgba(255, 255, 255, 0.08);
+
   --line: var(--edge-normal);
   --line-strong: var(--edge-emphasis);
+
+  /* Neutral charcoal ink hierarchy for light graphite mode */
+  --text: #1c1c1c;
+  --muted: #3b3b3b;
+  --faint: #5e5e5e;
+  --accent: #262626;
+  --accent-strong: #171717;
+  --accent-soft: rgba(23, 23, 23, 0.08);
+  --brand-initial: #3e855c;
+  --on-accent: #f5f5f5;
+
+  --warning: #8f6724;
+  --danger: #a34747;
+  --success: #3a7555;
+
+  --content-error: #a34747;
+  --content-warning: #8f6724;
+  --content-success: #3a7555;
+  --content-accent: #3d6d8f;
+  --info: #525252;
+  --connection-connected: #488563;
+  --connection-connecting: #a87b2d;
+  --connection-error: #b35252;
+  --connection-disconnected: #8a8a8a;
+
+  --ok-line: rgba(58, 117, 85, 0.28);
+  --ok-surface: rgba(72, 133, 99, 0.11);
+  --warn-line: rgba(143, 103, 36, 0.28);
+  --warn-surface: rgba(168, 123, 45, 0.11);
+  --danger-line: rgba(163, 71, 71, 0.28);
+  --danger-surface: rgba(179, 82, 82, 0.10);
+  --info-line: rgba(61, 109, 143, 0.25);
+  --info-surface: rgba(61, 109, 143, 0.10);
+  --focus-line: #525252;
+  --focus-halo: rgba(23, 23, 23, 0.14);
+
+  --composer-bg: transparent;
+  --composer-surface: rgba(251, 251, 251, 0.94);
+  --composer-line: var(--edge-emphasis);
+  --composer-accent: var(--accent);
+  --composer-accent-hover: var(--accent-strong);
+  --reasoning-label: #3d6d8f;
+  --reasoning-fill: #3d6d8f;
+  --reasoning-track: rgba(0, 0, 0, 0.10);
+
+  --workspace-content-surface: rgba(248, 248, 248, 0.86);
+  --workspace-raised-surface: rgba(252, 252, 252, 0.94);
+  --workspace-raised-shadow: var(--shadow-card);
+
+  --material-highlight-rgb: 0 0 0;
+  --material-shadow-rgb: 0 0 0;
+  --edge-subtle: rgba(0, 0, 0, 0.05);
+  --edge-normal: rgba(0, 0, 0, 0.09);
+  --edge-emphasis: rgba(0, 0, 0, 0.16);
+  --material-rest: rgba(0, 0, 0, 0.025);
+  --material-hover: rgba(0, 0, 0, 0.05);
+  --material-active: rgba(0, 0, 0, 0.08);
+  --material-inset: rgba(0, 0, 0, 0.045);
+  --material-scrim: rgba(0, 0, 0, 0.30);
+  --material-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.65), rgba(255, 255, 255, 0.10));
+
+  --glass-blur: blur(24px) saturate(120%);
+  --glass-blur-heavy: blur(36px) saturate(130%);
+  --glass-specular: inset 0 1px 0 rgba(255, 255, 255, 0.88);
+
+  /* Semantic Windows 11 Frosted Glass chrome & card tokens (Light Graphite) */
+  --glass-titlebar: rgba(236, 236, 236, 0.84);
+  --glass-sidebar: rgba(235, 235, 235, 0.78);
+  --glass-main: rgba(242, 242, 242, 0.64);
+  --glass-agent: rgba(248, 248, 248, 0.88);
+  --glass-statusbar: rgba(234, 234, 234, 0.90);
+  --search-bg: rgba(255, 255, 255, 0.74);
+  --search-bg-hover: rgba(255, 255, 255, 0.94);
+  --kbd-bg: rgba(0, 0, 0, 0.05);
+  --tile-bg: rgba(238, 238, 238, 0.76);
+  --tile-surface: rgba(244, 244, 244, 0.88);
+  --chip-bg: rgba(0, 0, 0, 0.055);
+  --track-bg: rgba(0, 0, 0, 0.08);
+  --grid-stroke: rgba(0, 0, 0, 0.08);
+  --dot-ring: #fafafa;
+  --tab-hover-bg: rgba(0, 0, 0, 0.045);
+  --tab-active-bg: rgba(255, 255, 255, 0.94);
+  --nav-hover-bg: rgba(0, 0, 0, 0.04);
+  --nav-selected-bg: rgba(255, 255, 255, 0.92);
+  --bubble-user-bg: rgba(0, 0, 0, 0.055);
+  --bubble-user-border: rgba(0, 0, 0, 0.10);
+  --metric-cpu: #3d6d8f;
+  --metric-memory: #6f5d8c;
+  --metric-disk: #3a7555;
+
+  --shadow-frame: inset 0 1px 0 rgba(255, 255, 255, 0.88), 0 1px 3px rgba(0, 0, 0, 0.05), 0 10px 26px rgba(0, 0, 0, 0.06);
+  --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.90), 0 1px 2px rgba(0, 0, 0, 0.04), 0 5px 16px rgba(0, 0, 0, 0.045);
+  --shadow-inset: inset 0 1px 2px rgba(0, 0, 0, 0.06);
+  --shadow-floating: inset 0 1px 0 rgba(255, 255, 255, 0.94), 0 14px 34px rgba(0, 0, 0, 0.12);
+  --shadow-focus: 0 0 0 3px var(--focus-halo);
+  --shadow-status: 0 0 0 3px color-mix(in srgb, currentColor 16%, transparent);
+}
+
+/* ── Original Yukinal Neutral Graphite Dark Mode (#1d1d1d) + Frosted Mica ── */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1d1d1d;
+  --bg-gradient:
+    radial-gradient(ellipse 65% 50% at 12% 8%, rgba(145, 203, 164, 0.065) 0%, transparent 58%),
+    radial-gradient(ellipse 58% 46% at 88% 12%, rgba(138, 174, 203, 0.055) 0%, transparent 56%),
+    linear-gradient(180deg, #1e1e1e 0%, #1b1b1b 55%, #1d1d1d 100%);
+
+  --panel: rgba(29, 29, 29, 0.86);
+  --panel-soft: rgba(33, 33, 33, 0.84);
+  --panel-raised: rgba(43, 43, 43, 0.88);
+  --surface-1: rgba(30, 30, 30, 0.86);
+  --surface-2: rgba(37, 37, 37, 0.88);
+  --surface-3: rgba(44, 44, 44, 0.92);
+  --surface-4: rgba(54, 54, 54, 0.94);
+  --surface-console: #171717;
+  --surface-console-raised: #202020;
+  --console-text: #f0f0f0;
+  --console-muted: #a2a2a2;
+  --console-border: rgba(255, 255, 255, 0.08);
+
+  /* Original neutral graphite text & restrained mineral accents */
   --text: #f0f0f0;
   --muted: #bdbdbd;
-  --faint: #a2a2a2;
+  --faint: #9a9a9a;
   --accent: #e0e0e0;
-  --accent-strong: #a7a7a7;
+  --accent-strong: #c4c4c4;
+  --accent-soft: rgba(255, 255, 255, 0.08);
   --brand-initial: #91cba4;
   --on-accent: #171717;
-  --warning: #d6d6d6;
-  --danger: #e3e3e3;
-  --success: #bdbdbd;
-  /* Content hues. Surfaces and chrome stay graphite; only content the operator
-     opened on purpose (a target's own log or command output) carries colour, and
-     it reuses the muted hues the conversation visuals already define so the tone
-     set has one source of truth. */
+
+  --warning: #d3b076;
+  --danger: #d18b8b;
+  --success: #92b3a0;
+
   --content-error: #d18b8b;
   --content-warning: #d3b076;
   --content-success: #92b3a0;
@@ -33,44 +166,70 @@
   --connection-connected: #9dbda9;
   --connection-connecting: #d7ba83;
   --connection-error: #e09696;
-  --connection-disconnected: #a2a2a2;
-  --ok-line: #515151;
-  --ok-surface: #212121;
-  --warn-line: #565656;
-  --warn-surface: #1c1c1c;
-  --danger-line: #454545;
-  --danger-surface: #181818;
-  --info-line: #5e5e5e;
-  --info-surface: #252525;
+  --connection-disconnected: #8c8c8c;
+
+  --ok-line: rgba(157, 189, 169, 0.28);
+  --ok-surface: rgba(146, 179, 160, 0.11);
+  --warn-line: rgba(211, 176, 118, 0.28);
+  --warn-surface: rgba(211, 176, 118, 0.10);
+  --danger-line: rgba(209, 139, 139, 0.28);
+  --danger-surface: rgba(209, 139, 139, 0.10);
+  --info-line: rgba(138, 174, 203, 0.26);
+  --info-surface: rgba(138, 174, 203, 0.10);
   --focus-line: #717171;
-  --focus-halo: #c7c7c71a;
-  --composer-bg: transparent;
-  --composer-surface: #1d1d1d;
-  --composer-line: var(--edge-emphasis);
+  --focus-halo: rgba(199, 199, 199, 0.16);
+
+  --composer-surface: rgba(29, 29, 29, 0.92);
   --composer-accent: var(--accent);
   --composer-accent-hover: var(--text);
   --reasoning-label: #86aff4;
   --reasoning-fill: #3978cf;
   --reasoning-track: #424242;
-  --workspace-content-surface: #282828;
-  --workspace-raised-surface: var(--panel-raised);
-  --workspace-raised-shadow: var(--shadow-card);
+
+  --workspace-content-surface: rgba(40, 40, 40, 0.88);
+  --workspace-raised-surface: rgba(45, 45, 45, 0.92);
 
   --material-highlight-rgb: 255 255 255;
   --material-shadow-rgb: 0 0 0;
-  --edge-subtle: rgb(var(--material-highlight-rgb) / 3%);
-  --edge-normal: rgb(var(--material-highlight-rgb) / 6%);
-  --edge-emphasis: rgb(var(--material-highlight-rgb) / 16%);
-  --material-rest: rgb(var(--material-highlight-rgb) / 2%);
-  --material-hover: rgb(var(--material-highlight-rgb) / 4%);
-  --material-active: rgb(var(--material-highlight-rgb) / 6%);
-  --material-inset: rgb(var(--material-shadow-rgb) / 8%);
-  --material-scrim: rgb(var(--material-shadow-rgb) / 50%);
-  --material-sheen: linear-gradient(rgb(var(--material-highlight-rgb) / 1%), rgb(var(--material-shadow-rgb) / 2%));
-  --shadow-frame: 0 1px 2px rgb(var(--material-shadow-rgb) / 8%), 0 3px 10px rgb(var(--material-shadow-rgb) / 7%);
-  --shadow-card: inset 0 1px 0 var(--edge-subtle), 0 4px 12px rgb(var(--material-shadow-rgb) / 9%);
-  --shadow-inset: inset 0 1px 3px rgb(var(--material-shadow-rgb) / 8%);
-  --shadow-floating: 0 12px 32px rgb(var(--material-shadow-rgb) / 25%);
-  --shadow-focus: 0 0 0 3px var(--focus-halo);
-  --shadow-status: 0 0 0 3px color-mix(in srgb, currentColor 12%, transparent);
+  --edge-subtle: rgba(255, 255, 255, 0.045);
+  --edge-normal: rgba(255, 255, 255, 0.08);
+  --edge-emphasis: rgba(255, 255, 255, 0.16);
+  --material-rest: rgba(255, 255, 255, 0.025);
+  --material-hover: rgba(255, 255, 255, 0.055);
+  --material-active: rgba(255, 255, 255, 0.085);
+  --material-inset: rgba(0, 0, 0, 0.22);
+  --material-scrim: rgba(0, 0, 0, 0.55);
+  --material-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(0, 0, 0, 0.08));
+
+  --glass-specular: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+
+  /* Semantic Windows 11 Frosted Glass chrome & card tokens (Original Graphite Dark) */
+  --glass-titlebar: rgba(29, 29, 29, 0.86);
+  --glass-sidebar: rgba(27, 27, 27, 0.82);
+  --glass-main: rgba(25, 25, 25, 0.68);
+  --glass-agent: rgba(38, 38, 38, 0.86);
+  --glass-statusbar: rgba(26, 26, 26, 0.92);
+  --search-bg: rgba(255, 255, 255, 0.045);
+  --search-bg-hover: rgba(255, 255, 255, 0.08);
+  --kbd-bg: rgba(255, 255, 255, 0.07);
+  --tile-bg: rgba(29, 29, 29, 0.80);
+  --tile-surface: rgba(32, 32, 32, 0.88);
+  --chip-bg: rgba(255, 255, 255, 0.06);
+  --track-bg: rgba(255, 255, 255, 0.08);
+  --grid-stroke: rgba(255, 255, 255, 0.065);
+  --dot-ring: #252525;
+  --tab-hover-bg: rgba(255, 255, 255, 0.06);
+  --tab-active-bg: rgba(255, 255, 255, 0.10);
+  --nav-hover-bg: rgba(255, 255, 255, 0.045);
+  --nav-selected-bg: rgba(255, 255, 255, 0.085);
+  --bubble-user-bg: rgba(255, 255, 255, 0.065);
+  --bubble-user-border: rgba(255, 255, 255, 0.11);
+  --metric-cpu: #8aaecb;
+  --metric-memory: #b39dcb;
+  --metric-disk: #92b3a0;
+
+  --shadow-frame: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 3px 14px rgba(0, 0, 0, 0.28);
+  --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.045), 0 2px 10px rgba(0, 0, 0, 0.22);
+  --shadow-inset: inset 0 1px 3px rgba(0, 0, 0, 0.24);
+  --shadow-floating: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 14px 36px rgba(0, 0, 0, 0.40);
 }

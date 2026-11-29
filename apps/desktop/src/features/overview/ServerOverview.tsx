@@ -279,7 +279,7 @@ function OverviewContent({
 
       <ResourceTrends snapshot={snapshot} samples={resourceHistory} />
 
-      <details className="overview-inspector-section">
+      <details className="overview-inspector-section" open>
         <summary><Icon name="chevronRight" size="xs" /><span>系统属性</span><small>{os ? `${os.distribution} ${os.version}` : "信息不完整"}</small></summary>
         <div className="overview-section-content">
           <dl className="overview-properties">
@@ -304,7 +304,7 @@ function OverviewContent({
 
       <ServerNetworkSection key={`network-${server.id}`} details={snapshot.networkDetails} traffic={network} onRefresh={onRefresh} refreshing={refreshing} connected={connected} />
 
-      <details className="overview-inspector-section" key={`docker-${server.id}`}>
+      <details className="overview-inspector-section" key={`docker-${server.id}`} open>
         <summary><Icon name="chevronRight" size="xs" /><span>Docker</span><small>{docker?.available ? `${docker.containers.length} 个容器${otherContainers > 0 ? ` · ${otherContainers} 非运行` : ""}` : "不可用"}</small></summary>
         <div className="overview-section-content">
           {!docker ? <p className="muted-copy">尚未返回 Docker 采集结果。</p> : !docker.available ? <p className="muted-copy">Docker 未就绪或当前用户无权访问。</p> : docker.containers.length === 0 ? <p className="muted-copy">当前没有容器。</p> : <ul className="overview-container-list">

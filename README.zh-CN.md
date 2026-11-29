@@ -12,7 +12,7 @@
 [English](README.md) · [**中文**](README.zh-CN.md)
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
-[![Version](https://img.shields.io/badge/interface-2.1.0-informational.svg)](./packages/shared/src/version.ts)
+[![Version](https://img.shields.io/badge/interface-2.1.5-informational.svg)](./packages/shared/src/version.ts)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-6f42c1.svg)](#构建与运行)
 [![Python](https://img.shields.io/badge/python-3.11%2B-3776ab.svg)](./agent/README.md)
 [![Node](https://img.shields.io/badge/node-%3E%3D24-339933.svg)](package.json)
@@ -22,12 +22,12 @@
 
 ---
 
-> **发行版本：`2.1.0`。** 本版把上一版遗留的计划结算链路补齐：Agent 现在可以记录
-> 证据、结论与决策摘要，可以跨 run 结算证据步、决策步与验证步，也可以在需要你拍板时
-> 停在 `waiting_user` 而不是把任务判失败。五个免审批固定读改走独立的 `read_probe`
-> 结构化通道。用真实服务器和真实 Provider 跑的一次完整流程（证据 → 计划 → 方案 →
-> 你批准 → 执行 → 验证）现在能走到计划完成、任务完成。详细证据和安装包状态见
-> [2.1.0 发行说明](./docs/releases/2.1.0.md)与[交付与发布](./docs/release.md)。
+> **发行版本：`2.1.5`。** 本版对桌面端界面进行重构：恢复 Yukinal 原有中性石墨材质、
+> 低饱和矿物语义色与原始品牌标识，加入适度 Windows 11 磨砂玻璃层次与深浅双主题切换；
+> 收敛为固定三栏布局（左侧导航与唯一服务器列表、中央统一六视图与终端保活、右侧固定 AI
+> Agent 面板），重组主机概览 KPI 卡片与信息瓦片，并优化高分屏下的护眼字体排版，后端 SSH
+> 与审批安全边界保持不变。详细说明与安装包状态见
+> [2.1.5 发行说明](./docs/releases/2.1.5.md)与[交付与发布](./docs/release.md)。
 > Windows NSIS、macOS DMG 与 Debian Linux 安装包由 CI 构建；安装包仍未签名，macOS
 > 应用未公证。
 
