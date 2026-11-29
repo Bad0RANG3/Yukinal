@@ -346,7 +346,7 @@ int main(int argc, char** argv) {
     restart_waits_for_stop_cleanup(executable);
     exited_child_can_restart(executable);
     delete_stops_running_server_through_router(executable);
-    std::cout << "6 MCP lifecycle tests passed\n";
+    std::cout << "7 MCP lifecycle tests passed\n";
     return 0;
   } catch (const std::exception& error) {
     std::cerr << error.what() << '\n';

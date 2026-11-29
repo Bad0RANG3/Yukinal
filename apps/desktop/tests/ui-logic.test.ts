@@ -534,6 +534,12 @@ test("submitting a known command never becomes a prompt", () => {
   assert.deepEqual(resolveSubmission("重启 nginx"), { kind: "prompt", text: "重启 nginx" });
   // A bare slash is not a command either.
   assert.deepEqual(resolveSubmission("/"), { kind: "unknown", name: "" });
+  const goal = resolveSubmission("/goal 排查 502 并验证恢复");
+  assert.equal(goal.kind, "command");
+  if (goal.kind === "command") {
+    assert.equal(goal.spec.name, "goal");
+    assert.equal(goal.args, "排查 502 并验证恢复");
+  }
 });
 
 const servers: MentionCandidate[] = [

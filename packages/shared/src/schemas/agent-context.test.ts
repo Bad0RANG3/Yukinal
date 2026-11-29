@@ -50,10 +50,15 @@ test("memory expiry needs an instant with a time zone and versions name a predec
   assert.equal(save.safeParse({ ...base, origin: "system" }).success, false);
 
   const memory = IPC_SCHEMAS.agent_memory_save.response;
-  const stored = { id: "mem_1", scope: "global", title: "Pool size", content: "48",
+  const stored = { id: "mem_1", scope: "global", tenantId: "tenant-a", userId: "alice",
+    title: "Pool size", content: "48",
     createdAt: "2026-10-17T00:00:00Z", updatedAt: "2026-10-17T00:00:00Z",
     expiresAt: "2030-01-01T00:00:00+00:00", supersedes: "mem_0", origin: "model" };
   assert.equal(memory.safeParse({ memory: stored }).success, true);
+  assert.equal(save.safeParse({ ...base, tenantId: "tenant-a", userId: "alice" }).success, true);
+  assert.equal(save.safeParse({ ...base, tenantId: "bad\ntenant" }).success, false);
+  assert.equal(IPC_SCHEMAS.agent_memory_list.params.safeParse({ tenantId: "tenant-a", userId: "alice" }).success, true);
+  assert.equal(IPC_SCHEMAS.agent_memory_delete.params.safeParse({ id: "mem_1", scope: "global", tenantId: "tenant-a", userId: "alice" }).success, true);
   // Older rows predate the columns, so every new field stays optional.
   assert.equal(memory.safeParse({ memory: { id: "mem_2", scope: "global", title: "t", content: "c",
     createdAt: "2026-10-17T00:00:00Z", updatedAt: "2026-10-17T00:00:00Z" } }).success, true);

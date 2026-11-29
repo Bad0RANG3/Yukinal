@@ -42,6 +42,7 @@ _PROPOSE_SCHEMA: dict[str, Any] = {
     "type": "object",
     "properties": {
         "scope": {"type": "string", "enum": ["global", "server"]},
+        "visibility": {"type": "string", "enum": ["shared", "user"]},
         "title": {"type": "string", "maxLength": MAX_MEMORY_TITLE_CHARS},
         "content": {"type": "string", "maxLength": MAX_MEMORY_CONTENT_CHARS},
         "expiresAt": {"type": "string", "maxLength": 80},
@@ -67,6 +68,8 @@ def _memory_result(memory: dict[str, Any]) -> dict[str, Any]:
         "id": memory["id"],
         "scope": memory["scope"],
         **({"serverId": memory["serverId"]} if memory.get("serverId") else {}),
+        **({"tenantId": memory["tenantId"]} if memory.get("tenantId") else {}),
+        **({"userId": memory["userId"]} if memory.get("userId") else {}),
         "title": memory["title"],
         "updatedAt": memory["updatedAt"],
         **({"expiresAt": memory["expiresAt"]} if memory.get("expiresAt") else {}),
@@ -92,10 +95,13 @@ def register_memory_tools(registry: ToolRegistry, store: ConversationStore) -> f
         limit = arguments.get("limit", 5)
         # The store owns one SQLite connection created on this thread; the lookup is
         # a bounded local query, so it runs inline rather than on a worker thread.
+        # Tenant and user come strictly from ExecutionContext, never from model input.
         try:
             memories = store.list_memories(
                 server_id=server_id if scope == "server" else None,
                 scope=scope,
+                tenant_id=context.tenant_id,
+                user_id=context.user_id,
                 query=query,
                 limit=limit,
             )
@@ -108,10 +114,13 @@ def register_memory_tools(registry: ToolRegistry, store: ConversationStore) -> f
         server_id = _run_server_id(context)
         if scope == "server" and server_id is None:
             raise ToolCallError("target_required", "Server memory requires a selected remote server")
+        visibility = arguments.get("visibility", "shared")
         try:
             memory = store.save_memory(
                 scope=scope,
                 server_id=server_id if scope == "server" else None,
+                tenant_id=context.tenant_id,
+                user_id=context.user_id if visibility == "user" else None,
                 title=arguments["title"],
                 content=arguments["content"],
                 expires_at=arguments.get("expiresAt"),

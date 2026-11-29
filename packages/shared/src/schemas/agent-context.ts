@@ -2,6 +2,10 @@ import { z } from "zod";
 import { SERVER_ID_SCHEMA } from "./server.js";
 
 const IdentifierSchema = z.string().trim().min(1).max(256);
+const MemoryIdentitySchema = z.string().trim().min(1).max(128).refine(
+  (value) => !/[\r\n\0]/.test(value),
+  { message: "memory tenantId/userId cannot contain control characters" },
+);
 
 export const AgentParticipantSchema = z.strictObject({
   id: IdentifierSchema,
@@ -29,6 +33,8 @@ export const AgentMemorySourceSchema = z.strictObject({
   id: IdentifierSchema,
   scope: z.enum(["global", "server"]),
   serverId: SERVER_ID_SCHEMA.optional(),
+  tenantId: MemoryIdentitySchema.optional(),
+  userId: MemoryIdentitySchema.optional(),
   title: z.string().trim().min(1).max(200),
   updatedAt: z.string().min(1).max(80),
 });
@@ -86,6 +92,8 @@ export const AgentMemorySchema = z.strictObject({
   id: IdentifierSchema,
   scope: z.enum(["global", "server"]),
   serverId: SERVER_ID_SCHEMA.optional(),
+  tenantId: MemoryIdentitySchema.optional(),
+  userId: MemoryIdentitySchema.optional(),
   title: z.string().trim().min(1).max(200),
   content: z.string().trim().min(1).max(12_000),
   createdAt: z.string().min(1).max(80),
@@ -105,6 +113,8 @@ function validMemoryScope(value: { scope?: "global" | "server"; serverId?: strin
 export const AgentMemoryListInputSchema = z.strictObject({
   scope: z.enum(["global", "server"]).optional(),
   serverId: SERVER_ID_SCHEMA.optional(),
+  tenantId: MemoryIdentitySchema.optional(),
+  userId: MemoryIdentitySchema.optional(),
   query: z.string().trim().max(200).optional(),
   limit: z.number().int().min(1).max(100).optional(),
 }).refine(validMemoryScope, { message: "server memory requires serverId; global memory cannot have one" });
@@ -113,6 +123,8 @@ export const AgentMemorySaveInputSchema = z.strictObject({
   id: IdentifierSchema.optional(),
   scope: z.enum(["global", "server"]),
   serverId: SERVER_ID_SCHEMA.optional(),
+  tenantId: MemoryIdentitySchema.optional(),
+  userId: MemoryIdentitySchema.optional(),
   title: z.string().trim().min(1).max(200),
   content: z.string().trim().min(1).max(12_000),
   /** A time zone is mandatory: a naive instant would silently never expire. */
@@ -125,4 +137,6 @@ export const AgentMemoryDeleteInputSchema = z.strictObject({
   id: IdentifierSchema,
   scope: z.enum(["global", "server"]),
   serverId: SERVER_ID_SCHEMA.optional(),
+  tenantId: MemoryIdentitySchema.optional(),
+  userId: MemoryIdentitySchema.optional(),
 }).refine(validMemoryScope, { message: "server memory requires serverId; global memory cannot have one" });

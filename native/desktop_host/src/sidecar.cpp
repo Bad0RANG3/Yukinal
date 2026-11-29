@@ -15,6 +15,7 @@
 #include <optional>
 #include <sstream>
 #include <stdexcept>
+#include <string_view>
 #include <thread>
 #include <vector>
 
@@ -372,16 +373,34 @@ struct SidecarClient::Impl {
 
   void terminate_process() {
 #ifdef _WIN32
-    if (process != nullptr) TerminateProcess(process, 1);
+    HANDLE handle = nullptr;
+    {
+      std::lock_guard lock(io_mutex);
+      handle = process;
+    }
+    if (handle != nullptr) TerminateProcess(handle, 1);
 #else
-    if (child_pid > 0) {
-      kill(child_pid, SIGTERM);
-      for (int attempt = 0; attempt < 20; ++attempt) {
-        int status = 0;
-        if (waitpid(child_pid, &status, WNOHANG) == child_pid) return;
-        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    pid_t pid = -1;
+    {
+      std::lock_guard lock(io_mutex);
+      pid = child_pid;
+    }
+    if (pid > 0) {
+      kill(pid, SIGTERM);
+      if (monitor_thread.joinable()) {
+        std::unique_lock lock(mutex);
+        if (exited_cv.wait_for(lock, std::chrono::milliseconds(1000),
+                               [this] { return exited; })) {
+          return;
+        }
+      } else {
+        for (int attempt = 0; attempt < 20; ++attempt) {
+          int status = 0;
+          if (waitpid(pid, &status, WNOHANG) == pid) return;
+          std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        }
       }
-      kill(child_pid, SIGKILL);
+      kill(pid, SIGKILL);
     }
 #endif
   }
@@ -699,6 +718,7 @@ void SidecarClient::supervisor_loop() {
       {
         std::lock_guard lock(impl_->mutex);
         if (impl_->running) break;
+        impl_->ready_once = false;
         impl_->restart_attempts = attempt;
       }
       try {
@@ -1193,14 +1213,94 @@ void SidecarClient::spawn_process(const SidecarLaunch& launch) {
   impl_->entry = launch.program.string();
   impl_->started_at = iso8601_now();
 #else
+  // Prepare argv, environment, and resolved executable path BEFORE fork().
+  // Because `supervisor_thread` is always active in SidecarClient, the process
+  // is multithreaded when fork() runs; allocating or calling setenv() in the
+  // forked child is async-signal-unsafe and can deadlock on macOS.
+  const std::string program_str = launch.program.string();
+  const std::string working_dir_str =
+      launch.working_directory.empty() ? std::string() : launch.working_directory.string();
+  std::string exec_path = program_str;
+  if (exec_path.find('/') == std::string::npos) {
+    if (const char* path_env = std::getenv("PATH"); path_env != nullptr) {
+      std::string_view remaining(path_env);
+      while (!remaining.empty()) {
+        const auto sep = remaining.find(':');
+        const auto dir = sep == std::string_view::npos ? remaining : remaining.substr(0, sep);
+        if (!dir.empty()) {
+          std::string candidate(dir);
+          if (candidate.back() != '/') candidate.push_back('/');
+          candidate += program_str;
+          if (::access(candidate.c_str(), X_OK) == 0) {
+            exec_path = std::move(candidate);
+            break;
+          }
+        }
+        if (sep == std::string_view::npos) break;
+        remaining.remove_prefix(sep + 1);
+      }
+    }
+  }
+
+  std::vector<std::string> arguments;
+  arguments.reserve(1 + launch.args.size());
+  arguments.push_back(program_str);
+  for (const auto& argument : launch.args) arguments.push_back(argument);
+  std::vector<char*> argv;
+  argv.reserve(arguments.size() + 1);
+  for (auto& argument : arguments) argv.push_back(argument.data());
+  argv.push_back(nullptr);
+
+  std::map<std::string, std::string> merged_env;
+  if (environ != nullptr) {
+    for (char** entry = environ; *entry != nullptr; ++entry) {
+      std::string_view item(*entry);
+      const auto eq = item.find('=');
+      if (eq != std::string_view::npos && eq > 0) {
+        merged_env[std::string(item.substr(0, eq))] = std::string(item.substr(eq + 1));
+      }
+    }
+  }
+  if (!launch.data_directory.empty()) {
+    merged_env["YUKINAL_DATA_DIR"] = launch.data_directory;
+  }
+  merged_env["PYTHONUNBUFFERED"] = "1";
+  for (const auto& pair : launch.environment) {
+    merged_env[pair.first] = pair.second;
+  }
+  std::vector<std::string> env_entries;
+  env_entries.reserve(merged_env.size());
+  for (const auto& [key, value] : merged_env) {
+    env_entries.push_back(key + "=" + value);
+  }
+  std::vector<char*> envp;
+  envp.reserve(env_entries.size() + 1);
+  for (auto& entry : env_entries) envp.push_back(entry.data());
+  envp.push_back(nullptr);
+
   int child_stdin[2] = {-1, -1};
   int child_stdout[2] = {-1, -1};
   int child_stderr[2] = {-1, -1};
+  auto close_pair = [](int (&fds)[2]) {
+    if (fds[0] >= 0) { close(fds[0]); fds[0] = -1; }
+    if (fds[1] >= 0) { close(fds[1]); fds[1] = -1; }
+  };
   if (pipe(child_stdin) != 0 || pipe(child_stdout) != 0 || pipe(child_stderr) != 0) {
+    close_pair(child_stdin);
+    close_pair(child_stdout);
+    close_pair(child_stderr);
     throw SidecarError("The desktop host could not create the Agent sidecar pipes");
   }
+  // Keep parent-owned pipe ends out of any unrelated concurrent child process.
+  (void)fcntl(child_stdin[1], F_SETFD, FD_CLOEXEC);
+  (void)fcntl(child_stdout[0], F_SETFD, FD_CLOEXEC);
+  (void)fcntl(child_stderr[0], F_SETFD, FD_CLOEXEC);
+
   const auto child = fork();
   if (child < 0) {
+    close_pair(child_stdin);
+    close_pair(child_stdout);
+    close_pair(child_stderr);
     throw SidecarError("The desktop host could not fork the Python Agent sidecar");
   }
   if (child == 0) {
@@ -1213,27 +1313,10 @@ void SidecarClient::spawn_process(const SidecarLaunch& launch) {
     close(child_stdout[1]);
     close(child_stderr[0]);
     close(child_stderr[1]);
-    if (!launch.data_directory.empty()) {
-      setenv("YUKINAL_DATA_DIR", launch.data_directory.c_str(), 1);
+    if (!working_dir_str.empty()) {
+      (void)chdir(working_dir_str.c_str());
     }
-    setenv("PYTHONUNBUFFERED", "1", 1);
-    for (const auto& pair : launch.environment) {
-      setenv(pair.first.c_str(), pair.second.c_str(), 1);
-    }
-    std::vector<std::string> arguments;
-    arguments.push_back(launch.program.string());
-    for (const auto& argument : launch.args) arguments.push_back(argument);
-    std::vector<char*> argv;
-    for (auto& argument : arguments) argv.push_back(argument.data());
-    argv.push_back(nullptr);
-    if (!launch.working_directory.empty()) {
-      (void)chdir(launch.working_directory.c_str());
-    }
-    if (launch.program.string().find('/') != std::string::npos) {
-      execve(launch.program.string().c_str(), argv.data(), environ);
-    } else {
-      execvp(launch.program.string().c_str(), argv.data());
-    }
+    execve(exec_path.c_str(), argv.data(), envp.data());
     _exit(127);
   }
   close(child_stdin[0]);
@@ -1244,7 +1327,7 @@ void SidecarClient::spawn_process(const SidecarLaunch& launch) {
   impl_->stderr_read = child_stderr[0];
   impl_->child_pid = child;
   impl_->pid = static_cast<std::uint32_t>(child);
-  impl_->entry = launch.program.string();
+  impl_->entry = program_str;
   impl_->started_at = iso8601_now();
 #endif
 }

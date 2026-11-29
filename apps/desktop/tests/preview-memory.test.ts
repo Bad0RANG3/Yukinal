@@ -41,4 +41,11 @@ test("mock memory honours expiry, version links and proposal provenance", () => 
   const visibleIds = list({ scope: "global" }).map((item) => item.id);
   assert.ok(visibleIds.includes(successor.id));
   assert.ok(!visibleIds.includes(replaced.id), "a superseded memory must not appear alongside its live successor");
+
+  // Tenant and user isolation: private user rows stay invisible to shared view and other users.
+  const privateAlice = saved({ scope: "global", tenantId: "tenant-preview", userId: "alice", title: "私有", content: "仅Alice可见" });
+  assert.ok(!list({ scope: "global" }).some((item) => item.id === privateAlice.id));
+  assert.ok(!list({ scope: "global", tenantId: "tenant-preview" }).some((item) => item.id === privateAlice.id));
+  assert.ok(!list({ scope: "global", tenantId: "tenant-preview", userId: "bob" }).some((item) => item.id === privateAlice.id));
+  assert.ok(list({ scope: "global", tenantId: "tenant-preview", userId: "alice" }).some((item) => item.id === privateAlice.id));
 });

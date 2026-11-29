@@ -126,13 +126,13 @@ Token 用量在按钮旁展开，不挤动状态行；模型与设置菜单受�
 | 有界 SFTP 列举/元数据/读取/写入/备份、守卫式原子替换 | ✅ 已实现 |
 | C++ 桌面宿主：窗口、IPC 路由、SQLite、凭据、审批 | ✅ 已实现 · 含 sidecar 有界自动重启监督（`agent_status.restart`）、删除 MCP 时停止运行中进程，以及实时事件推送（`activity.created`、`server.*`、`terminal.output_lost`） |
 | Python Agent：LangGraph 循环、Tool Registry、策略、脱敏审计 | ✅ 已实现 · 部分验收通过；真实多目标长时覆盖仍待补齐，见[交付与发布](./docs/release.md) |
-| 长任务（goal 循环）：准入判定、中途复核、进度停滞收束 | ⚠️ 部分实现 · 准入以 host 声明的 `taskBudget` 为权威（`maxRunMs ≥ 10min` 或 `maxSteps ≥ 40`），无预算时回退提示词正则；`mode`/`toolAccess`/无工具回合先于任何预算否决；每次准入把 `sustainedGoal`/`source`/`declaredBudget` 写成 `agent.admitted` 审计事件。`goal` 模式默认**无**工具调用/模型轮次上限（只有总时长与输出字节）；逐轮复核解析失败会先做一次有界修复重试 |
+| 长任务（goal 循环）：准入判定、中途复核、进度停滞收束 | ✅ 已实现 · 准入以 host 声明的 `taskBudget` 为权威（`maxRunMs ≥ 10min` 或 `maxSteps ≥ 40`，桌面输入框亦可通过 `/goal` 显式声明），无预算时才回退提示词正则；`mode`/`toolAccess`/无工具回合先于任何预算否决；每次准入把 `sustainedGoal`/`source`/`declaredBudget` 写成 `agent.admitted` 审计事件；中途复核（每 20 次调用，解析失败做一次有界修复重试）与停滞收束保障推进；显式 `taskBudget` 强制执行工具调用与模型轮次上限，未声明预算的临时 `goal` 回合由总时长与输出字节约束 |
 | MCP 客户端（stdio + Streamable HTTP），默认需要审批 | ✅ 已实现 |
 | 模型工厂：OpenAI 兼容、Anthropic、Gemini | ✅ 已实现 |
 | 本地 RAG 知识索引与显式记忆 hybrid 检索 | ✅ 已实现 · 适用于小型 curated 语料；无神经 embedding 或 ANN 索引 |
-| 记忆作用域与写入 | ⚠️ 部分实现 · 作用域仍是 `global`/`server`（无 tenant/user 维度）；模型可经 `memory.search`（只读）与 `memory.propose`（write，逐次人工审批后才入库、带结构化审批预览，`origin=model`）参与，`agent.memory.*` RPC 仍是操作员通道；`expiresAt` 过期与 `supersedes` 活跃版本均在 SQL 侧过滤（过期和被替代行保留供审计），同作用域完全相同内容自动原地去重，桌面记忆库界面支持有效期、来源标记与版本替代保存 |
+| 记忆作用域与写入 | ✅ 已实现 · 显式记忆同时按 `global`/`server` 范围与 `tenantId`/`userId` 在 SQL 侧隔离（租户共享行与用户私有行，支持旧库原地迁移）；模型可经 `memory.search`（只读）与 `memory.propose`（write，绑定执行上下文的 tenant/user，逐次人工审批后才入库、带结构化审批预览，`origin=model`）参与，`agent.memory.*` RPC 仍是操作员通道；`expiresAt` 过期与 `supersedes` 活跃版本均在 SQL 侧过滤（过期和被替代行保留供审计），同作用域完全相同内容自动原地去重，桌面记忆库界面支持有效期、来源标记与版本替代保存 |
 | 检查点恢复（`turn:<digest>` 定位、跨重启续挂起审批） | ✅ 已实现 · 显式注入严格 msgpack 反序列化；Windows 目录与库文件按当前用户独占 DACL；`budget_binding` 不含逐轮推断的输出预算 |
-| 持久审批：逐次调用指纹绑定与有效期 | ✅ 已实现 |
+| 持久审批：逐次调用指纹绑定与有效期 | ✅ 已实现 · 挂起的审批在重启后保留，同一窗口重复相同请求时会交回该审批 |
 | 控制平面：租户、节点、任务、审批、策略、审计 | ✅ 已实现（SQLite 验证） · 含节点 WebSocket 心跳 `ping`/`pong` 超时探测与 `/v1/metrics/prometheus` 指标导出 |
 | 任务/计划持久恢复 | ✅ 已验证保存、桌面重启恢复及 `plan.step_result` 步骤结算；2.1.0 另由真实目标上的完整闭环验证（证据 → 方案 → 审批 → 执行 → 验证 → 计划完成）；真实多目标长时覆盖仍待补齐 |
 | 决策摘要与计划审批 | ✅ 已实现 · Agent 可记录证据/结论/决策摘要，发布方案后停在等待用户，选择方案即批准计划并由界面续跑 |
@@ -207,6 +207,11 @@ shell 的 `YUKINAL_SSH_API_TOKEN`、`YUKINAL_SSH_API_URL`、
 `YUKINAL_SSH_SERVICE_CONFIG` 会被忽略并打印一行提示 —— 不需要为桌面准备
 服务配置文件，也不需要手动对齐两份 token。`pnpm desktop:dev:cpp` 是同一
 脚本的别名，保留给既有脚本调用。
+
+原生开发窗口与 Vite 保持连接：保存 React 或 CSS 文件会自动刷新当前窗口。AI 顶栏仅在
+开发模式下显示实时预览标识与手动刷新按钮；当存在运行中的 AI 任务或未发送草稿时，手动
+刷新会被禁用。改动原生 C++ 代码需要重新构建并重启宿主。默认端口被占用时可设置
+`YUKINAL_DESKTOP_DEV_PORT` 指定其他本机端口。
 
 `pnpm package` 会暂存带校验清单的分发布局。release-candidate workflow 会生成
 Windows NSIS、macOS DMG 与 Debian Linux 安装包，并在托管 runner 上安装、启动、卸载和检查数据保留：

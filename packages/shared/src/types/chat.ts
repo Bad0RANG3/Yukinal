@@ -46,6 +46,8 @@ export interface AgentMemorySource {
   id: string;
   scope: "global" | "server";
   serverId?: string;
+  tenantId?: string;
+  userId?: string;
   title: string;
   updatedAt: string;
 }
@@ -97,6 +99,8 @@ export interface AgentMemory extends AgentMemorySource {
 export interface AgentMemoryListInput {
   scope?: "global" | "server";
   serverId?: string;
+  tenantId?: string;
+  userId?: string;
   query?: string;
   limit?: number;
 }
@@ -105,6 +109,8 @@ export interface AgentMemorySaveInput {
   id?: string;
   scope: "global" | "server";
   serverId?: string;
+  tenantId?: string;
+  userId?: string;
   title: string;
   content: string;
   /** A time zone is mandatory: a naive instant would silently never expire. */
@@ -117,6 +123,8 @@ export interface AgentMemoryDeleteInput {
   id: string;
   scope: "global" | "server";
   serverId?: string;
+  tenantId?: string;
+  userId?: string;
 }
 
 export interface ChatSession {

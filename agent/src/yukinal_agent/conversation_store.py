@@ -45,6 +45,8 @@ COMPACTION_TRIGGER_RATIO = 0.80
 COMPACTION_TARGET_RATIO = 0.60
 MAX_MEMORY_TITLE_CHARS = 200
 MAX_MEMORY_CONTENT_CHARS = 12_000
+MAX_MEMORY_IDENTITY_CHARS = 128
+DEFAULT_MEMORY_TENANT_ID = "local"
 #: Who authored an explicit memory. `user` is the operator through the save RPC,
 #: `model` is a proposal the operator approved. The value is provenance, never
 #: authority: retrieval treats both the same and neither can widen a tool budget.
@@ -149,6 +151,8 @@ class ConversationStore:
                 id TEXT PRIMARY KEY,
                 scope TEXT NOT NULL CHECK (scope IN ('global', 'server')),
                 server_id TEXT NOT NULL,
+                tenant_id TEXT NOT NULL DEFAULT 'local',
+                user_id TEXT NOT NULL DEFAULT '',
                 title TEXT NOT NULL,
                 content TEXT NOT NULL,
                 created_at TEXT NOT NULL,
@@ -193,12 +197,18 @@ class ConversationStore:
         # add the columns in place instead of recreating the table.
         memory_columns = {row["name"] for row in self._connection.execute("PRAGMA table_info(saved_memories)")}
         for column, definition in (
+            ("tenant_id", "TEXT NOT NULL DEFAULT 'local'"),
+            ("user_id", "TEXT NOT NULL DEFAULT ''"),
             ("expires_at", "TEXT"),
             ("supersedes", "TEXT"),
             ("origin", "TEXT NOT NULL DEFAULT 'user'"),
         ):
             if column not in memory_columns:
                 self._connection.execute(f"ALTER TABLE saved_memories ADD COLUMN {column} {definition}")
+        self._connection.execute(
+            "CREATE INDEX IF NOT EXISTS saved_memories_tenant_user_scope "
+            "ON saved_memories(tenant_id, user_id, scope, server_id, updated_at)"
+        )
         # `memory_search` is retained for compatibility with databases written by
         # older builds. New knowledge retrieval uses `knowledge_search` below.
         self._connection.execute("CREATE VIRTUAL TABLE IF NOT EXISTS memory_search USING fts5(id UNINDEXED, terms)")
@@ -537,16 +547,33 @@ class ConversationStore:
                  "taskId": json.loads(row["metadata_json"]).get("taskId") or row["run_id"]} for row in rows]
 
     def _memory_scope_sql(self, server_id: str | None, scope: str | None = None,
-                          *, now: str | None = None, include_superseded: bool = False) -> tuple[str, list[Any]]:
-        """Scope + expiry + active-version predicate shared by `list_memories` and `_knowledge_records`.
+                          *, tenant_id: str | None = None, user_id: str | None = None,
+                          exact_user: bool = False,
+                          now: str | None = None, include_superseded: bool = False) -> tuple[str, list[Any]]:
+        """Tenant + user + scope + expiry + active-version predicate shared by `list_memories` and `_knowledge_records`.
 
-        Expiry and supersession are filtered in SQL, not in Python: retrieval must never
-        see an expired memory or an older revision that a live successor has superseded.
-        Both expired and superseded rows keep their records on disk so the audit and
-        version trail stay complete.
+        Tenant isolation is always enforced in SQL (`m.tenant_id = ?`). When `user_id`
+        is given on a read path (`exact_user=False`), retrieval sees tenant-shared
+        memories (`user_id = ''`) plus that user's own private memories, never another
+        user's private rows; when `user_id` is omitted, only tenant-shared rows are
+        visible. Expiry and supersession are likewise filtered in SQL so both expired
+        and superseded rows keep their audit records on disk without re-entering recall.
         """
-        where = "(m.scope = 'global' OR (m.scope = 'server' AND m.server_id = ?))" if server_id else "m.scope = 'global'"
-        arguments: list[Any] = [server_id] if server_id else []
+        tenant = _memory_tenant_id(tenant_id)
+        user = _memory_user_id(user_id)
+        where = "m.tenant_id = ? AND "
+        arguments: list[Any] = [tenant]
+        if exact_user or not user:
+            where += "m.user_id = ? AND "
+            arguments.append(user)
+        else:
+            where += "(m.user_id = '' OR m.user_id = ?) AND "
+            arguments.append(user)
+        if server_id:
+            where += "(m.scope = 'global' OR (m.scope = 'server' AND m.server_id = ?))"
+            arguments.append(server_id)
+        else:
+            where += "m.scope = 'global'"
         if scope:
             where += " AND m.scope = ?"
             arguments.append(scope)
@@ -558,6 +585,7 @@ class ConversationStore:
                 " AND NOT EXISTS ("
                 "SELECT 1 FROM saved_memories newer "
                 "WHERE newer.supersedes = m.id "
+                "AND newer.tenant_id = m.tenant_id AND newer.user_id = m.user_id "
                 "AND newer.scope = m.scope AND newer.server_id = m.server_id "
                 "AND (newer.expires_at IS NULL OR newer.expires_at > ?)"
                 ")"
@@ -570,13 +598,15 @@ class ConversationStore:
         server_id: str | None,
         scope: str | None = None,
         *,
+        tenant_id: str | None = None,
+        user_id: str | None = None,
         query_tokens: tuple[str, ...] = (),
         limit: int = 1024,
     ) -> list[KnowledgeChunk]:
-        where, arguments = self._memory_scope_sql(server_id, scope)
+        where, arguments = self._memory_scope_sql(server_id, scope, tenant_id=tenant_id, user_id=user_id)
         columns = (
             "c.chunk_id, c.memory_id, c.ordinal, c.heading_path, c.text, c.terms, c.vector, "
-            "m.scope, m.server_id, m.title, m.updated_at "
+            "m.scope, m.server_id, m.tenant_id, m.user_id, m.title, m.updated_at "
         )
         if query_tokens:
             # Tokens are generated by the deterministic tokenizer and quoted as
@@ -616,7 +646,12 @@ class ConversationStore:
                 tokens=tuple(row["terms"].split()),
                 vector=bytes(row["vector"]),
                 updated_at=row["updated_at"],
-                metadata={"scope": row["scope"], **({"serverId": row["server_id"]} if row["server_id"] else {})},
+                metadata={
+                    "scope": row["scope"],
+                    **({"serverId": row["server_id"]} if row["server_id"] else {}),
+                    **({"tenantId": row["tenant_id"]} if row["tenant_id"] and row["tenant_id"] != DEFAULT_MEMORY_TENANT_ID else {}),
+                    **({"userId": row["user_id"]} if row["user_id"] else {}),
+                },
             ))
         return records
 
@@ -626,6 +661,8 @@ class ConversationStore:
         query: str,
         *,
         scope: str | None = None,
+        tenant_id: str | None = None,
+        user_id: str | None = None,
         mode: str = "hybrid",
         limit: int = 12,
     ) -> list[Any]:
@@ -640,6 +677,8 @@ class ConversationStore:
             self._knowledge_records(
                 server_id,
                 scope,
+                tenant_id=tenant_id,
+                user_id=user_id,
                 query_tokens=query_tokens,
                 limit=max(limit * 8, 128),
             ),
@@ -691,11 +730,15 @@ class ConversationStore:
             unique.append(result)
         return unique
 
-    def list_memories(self, *, server_id: str | None = None, scope: str | None = None, query: str = "", limit: int = 100) -> list[dict[str, Any]]:
-        where, arguments = self._memory_scope_sql(server_id, scope)
+    def list_memories(self, *, server_id: str | None = None, scope: str | None = None,
+                      tenant_id: str | None = None, user_id: str | None = None,
+                      query: str = "", limit: int = 100) -> list[dict[str, Any]]:
+        where, arguments = self._memory_scope_sql(server_id, scope, tenant_id=tenant_id, user_id=user_id)
         if query.strip():
             try:
-                ranked = self._search_knowledge(server_id, query, scope=scope, limit=limit)
+                ranked = self._search_knowledge(
+                    server_id, query, scope=scope, tenant_id=tenant_id, user_id=user_id, limit=limit
+                )
             except QueryTokenLimitError as error:
                 raise ValueError(
                     f"query has {error.count} unique searchable tokens; limit is {error.limit}"
@@ -721,13 +764,16 @@ class ConversationStore:
 
     def save_memory(self, *, scope: str, server_id: str | None, title: str, content: str,
                     memory_id: str | None = None, expires_at: str | None = None,
-                    supersedes: str | None = None, origin: str = "user") -> dict[str, Any]:
+                    supersedes: str | None = None, origin: str = "user",
+                    tenant_id: str | None = None, user_id: str | None = None) -> dict[str, Any]:
         if scope not in ("global", "server"):
             raise ValueError("memory scope must be global or server")
         if scope == "server" and not server_id:
             raise ValueError("server memory requires a server id")
         if scope == "global" and server_id:
             raise ValueError("global memory cannot have a server id")
+        tenant = _memory_tenant_id(tenant_id)
+        user = _memory_user_id(user_id)
         if not isinstance(title, str) or not title.strip() or len(title) > MAX_MEMORY_TITLE_CHARS:
             raise ValueError("memory title must be non-empty and at most 200 characters")
         if not isinstance(content, str) or not content.strip() or len(content) > MAX_MEMORY_CONTENT_CHARS:
@@ -737,10 +783,18 @@ class ConversationStore:
         expires_at = _memory_expiry(expires_at)
         now = datetime.now(UTC).isoformat()
         if memory_id is None and supersedes is None:
-            # Exact-content deduplication inside the same scope: saving or importing the
-            # same active memory twice updates it in place instead of creating duplicates.
+            # Exact-content deduplication inside the same tenant/user/scope: saving or
+            # importing the same active memory twice updates it in place instead of
+            # creating duplicates, without ever merging across tenants or users.
             expected_hash = self._memory_hash(title, content)
-            where, arguments = self._memory_scope_sql(server_id if scope == "server" else None, scope, now=now)
+            where, arguments = self._memory_scope_sql(
+                server_id if scope == "server" else None,
+                scope,
+                tenant_id=tenant,
+                user_id=user,
+                exact_user=True,
+                now=now,
+            )
             duplicate = self._connection.execute(
                 "SELECT m.id FROM saved_memories m "
                 "JOIN knowledge_documents d ON d.memory_id = m.id "
@@ -752,19 +806,31 @@ class ConversationStore:
                 memory_id = duplicate["id"]
         memory_id = memory_id or "mem_" + uuid.uuid4().hex
         existing = self._connection.execute("SELECT * FROM saved_memories WHERE id = ?", (memory_id,)).fetchone()
-        if existing is not None and (existing["scope"] != scope or existing["server_id"] != (server_id or "")):
+        if existing is not None and (
+            existing["scope"] != scope
+            or existing["server_id"] != (server_id or "")
+            or existing["tenant_id"] != tenant
+            or existing["user_id"] != user
+        ):
             raise ValueError("memory belongs to a different scope")
         if supersedes is not None:
-            # A version link is only meaningful inside one scope, and only if the
-            # memory it names actually exists there — otherwise the chain dangles.
+            # A version link is only meaningful inside one tenant/user/scope, and only
+            # if the memory it names actually exists there — otherwise the chain dangles.
             if not isinstance(supersedes, str) or not supersedes.strip() or len(supersedes) > 256:
                 raise ValueError("memory supersedes must name another memory id")
             if supersedes == memory_id:
                 raise ValueError("a memory cannot supersede itself")
             replaced = self._connection.execute(
-                "SELECT scope, server_id, supersedes FROM saved_memories WHERE id = ?", (supersedes,)
+                "SELECT tenant_id, user_id, scope, server_id, supersedes FROM saved_memories WHERE id = ?",
+                (supersedes,),
             ).fetchone()
-            if replaced is None or replaced["scope"] != scope or replaced["server_id"] != (server_id or ""):
+            if (
+                replaced is None
+                or replaced["tenant_id"] != tenant
+                or replaced["user_id"] != user
+                or replaced["scope"] != scope
+                or replaced["server_id"] != (server_id or "")
+            ):
                 raise ValueError("superseded memory must exist in the same scope")
             # Guard against cycles when updating an existing row's supersedes link.
             cursor = replaced["supersedes"]
@@ -782,22 +848,27 @@ class ConversationStore:
         created = existing["created_at"] if existing is not None else now
         with self._connection:
             self._connection.execute(
-                "INSERT INTO saved_memories(id, scope, server_id, title, content, created_at, updated_at, expires_at, supersedes, origin) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
+                "INSERT INTO saved_memories(id, scope, server_id, tenant_id, user_id, title, content, created_at, updated_at, expires_at, supersedes, origin) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
                 "ON CONFLICT(id) DO UPDATE SET title = excluded.title, content = excluded.content, "
                 "updated_at = excluded.updated_at, expires_at = excluded.expires_at, "
                 "supersedes = excluded.supersedes, origin = excluded.origin",
-                (memory_id, scope, server_id or "", title, content, created, now, expires_at, supersedes, origin),
+                (memory_id, scope, server_id or "", tenant, user, title, content, created, now, expires_at, supersedes, origin),
             )
             self._connection.execute("DELETE FROM memory_search WHERE id = ?", (memory_id,))
             self._connection.execute("INSERT INTO memory_search(id, terms) VALUES (?, ?)", (memory_id, " ".join(_search_terms(title + " " + content))))
             self._index_memory_chunks(memory_id, title=title, content=content, updated_at=now)
         return {"id": memory_id, "scope": scope, **({"serverId": server_id} if server_id else {}),
+                **({"tenantId": tenant} if tenant != DEFAULT_MEMORY_TENANT_ID else {}),
+                **({"userId": user} if user else {}),
                 "title": title, "content": content, "createdAt": created, "updatedAt": now,
                 **({"expiresAt": expires_at} if expires_at else {}),
                 **({"supersedes": supersedes} if supersedes else {}), "origin": origin}
 
-    def delete_memory(self, memory_id: str, *, scope: str, server_id: str | None) -> bool:
+    def delete_memory(self, memory_id: str, *, scope: str, server_id: str | None,
+                      tenant_id: str | None = None, user_id: str | None = None) -> bool:
+        tenant = _memory_tenant_id(tenant_id)
+        user = _memory_user_id(user_id)
         with self._connection:
             chunk_ids = [
                 row["chunk_id"] for row in self._connection.execute(
@@ -805,7 +876,8 @@ class ConversationStore:
                 )
             ]
             deleted = self._connection.execute(
-                "DELETE FROM saved_memories WHERE id = ? AND scope = ? AND server_id = ?", (memory_id, scope, server_id or "")
+                "DELETE FROM saved_memories WHERE id = ? AND tenant_id = ? AND user_id = ? AND scope = ? AND server_id = ?",
+                (memory_id, tenant, user, scope, server_id or ""),
             ).rowcount > 0
             if deleted:
                 self._connection.execute("DELETE FROM memory_search WHERE id = ?", (memory_id,))
@@ -820,6 +892,8 @@ class ConversationStore:
         server_id: str | None,
         query: str,
         *,
+        tenant_id: str | None = None,
+        user_id: str | None = None,
         max_bytes: int = 16 * 1024,
         report: dict[str, Any] | None = None,
     ) -> tuple[list[Any], list[dict[str, Any]]]:
@@ -846,7 +920,7 @@ class ConversationStore:
         if query_tokens:
             try:
                 ranked = self._dedupe_by_document([
-                    *self._search_knowledge(server_id, projected, limit=8),
+                    *self._search_knowledge(server_id, projected, tenant_id=tenant_id, user_id=user_id, limit=8),
                     *self._search_corpus(server_id, projected),
                 ])
             except (KnowledgeError, OSError, ValueError, sqlite3.Error) as error:
@@ -866,7 +940,7 @@ class ConversationStore:
             # in saved memory. Include only recent explicit memories from the same
             # scope, marked as low-confidence advice because they did not match the
             # query.
-            records = self._knowledge_records(server_id, limit=256)
+            records = self._knowledge_records(server_id, tenant_id=tenant_id, user_id=user_id, limit=256)
             seen: set[str] = set()
             ranked = []
             for record in records:
@@ -892,6 +966,8 @@ class ConversationStore:
                     "id": clean_text(chunk.doc_id),
                     "scope": "knowledge" if chunk.scope == "knowledge" else clean_text(chunk.scope),
                     **({"serverId": clean_text(chunk.server_id)} if chunk.server_id else {}),
+                    **({"tenantId": clean_text(str(chunk.metadata["tenantId"]))} if chunk.metadata.get("tenantId") else {}),
+                    **({"userId": clean_text(str(chunk.metadata["userId"]))} if chunk.metadata.get("userId") else {}),
                     "title": clean_text(chunk.title),
                     "updatedAt": clean_text(chunk.updated_at),
                 }
@@ -1240,11 +1316,31 @@ def _memory_expiry(value: str | None) -> str | None:
     return parsed.astimezone(UTC).isoformat()
 
 
+def _memory_tenant_id(value: str | None) -> str:
+    if value is None:
+        return DEFAULT_MEMORY_TENANT_ID
+    if not isinstance(value, str) or not value.strip() or len(value.strip()) > MAX_MEMORY_IDENTITY_CHARS or any(ch in value for ch in "\r\n\0"):
+        raise ValueError("memory tenantId must be a non-empty identifier of at most 128 characters")
+    return value.strip()
+
+
+def _memory_user_id(value: str | None) -> str:
+    if value is None or value == "":
+        return ""
+    if not isinstance(value, str) or not value.strip() or len(value.strip()) > MAX_MEMORY_IDENTITY_CHARS or any(ch in value for ch in "\r\n\0"):
+        raise ValueError("memory userId must be a non-empty identifier of at most 128 characters")
+    return value.strip()
+
+
 def _memory_from_row(row: sqlite3.Row) -> dict[str, Any]:
     keys = row.keys()
+    tenant_id = row["tenant_id"] if "tenant_id" in keys and row["tenant_id"] else DEFAULT_MEMORY_TENANT_ID
+    user_id = row["user_id"] if "user_id" in keys and row["user_id"] else ""
     expires_at = row["expires_at"] if "expires_at" in keys else None
     supersedes = row["supersedes"] if "supersedes" in keys else None
     return {"id": row["id"], "scope": row["scope"], **({"serverId": row["server_id"]} if row["server_id"] else {}),
+            **({"tenantId": tenant_id} if tenant_id != DEFAULT_MEMORY_TENANT_ID else {}),
+            **({"userId": user_id} if user_id else {}),
             "title": row["title"], "content": row["content"], "createdAt": row["created_at"], "updatedAt": row["updated_at"],
             **({"expiresAt": expires_at} if expires_at else {}),
             **({"supersedes": supersedes} if supersedes else {}),

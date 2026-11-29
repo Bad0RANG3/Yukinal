@@ -75,12 +75,20 @@ export type CommandSpec = {
   requires: CommandRequirement;
 };
 
+/** Explicit host-declared budget for `/goal`: crosses the sidecar sustained-goal threshold with a bounded step/time cap. */
+export const SUSTAINED_GOAL_BUDGET = {
+  maxSteps: 60,
+  maxRunMs: 1_800_000,
+  maxAttempts: 3,
+} as const;
+
 export const AGENT_COMMANDS: readonly CommandSpec[] = [
   { name: "new", description: "开始一段新对话", requires: "idle" },
   { name: "clear", description: "清空当前动态", requires: "idle" },
   { name: "history", description: "打开对话记录", requires: "desktop" },
   { name: "stop", description: "停止运行", requires: "running" },
   { name: "help", description: "查看可用命令", requires: "always" },
+  { name: "goal", description: "以长任务预算持续执行（/goal 目标描述）", requires: "idle" },
 ];
 
 export type CommandContext = {

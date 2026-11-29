@@ -227,12 +227,16 @@ class NodeChannelHandshakeTests(ControlPlaneTestCase):
 
 
 class NodeChannelLivenessTests(ControlPlaneTestCase):
-    def _configure_short_liveness(self) -> None:
-        self.app.state.settings.channel_ping_interval_seconds = 0.05
-        self.app.state.settings.channel_pong_timeout_seconds = 0.08
+    def _configure_short_liveness(
+        self, *, ping_interval: float = 0.05, pong_timeout: float = 0.12
+    ) -> None:
+        self.app.state.settings.channel_ping_interval_seconds = ping_interval
+        self.app.state.settings.channel_pong_timeout_seconds = pong_timeout
 
     def test_quiet_node_receives_ping_and_survives_when_it_replies_pong(self) -> None:
-        self._configure_short_liveness()
+        # Leave generous pong headroom so loaded CI runners (notably Intel macOS)
+        # do not false-timeout between receiving `ping` and sending `pong`.
+        self._configure_short_liveness(ping_interval=0.05, pong_timeout=1.0)
         tenant_id = self.create_tenant()
         node_id, key = self.provision_node(tenant_id)
 
@@ -247,7 +251,7 @@ class NodeChannelLivenessTests(ControlPlaneTestCase):
             self.assertEqual(socket.receive_json()["type"], channel.MESSAGE_SYNCED)
 
     def test_unresponsive_node_is_closed_and_running_work_becomes_unknown(self) -> None:
-        self._configure_short_liveness()
+        self._configure_short_liveness(ping_interval=0.05, pong_timeout=0.12)
         tenant_id = self.create_tenant()
         node_id, key = self.provision_node(tenant_id)
         task_id = self.create_task(tenant_id, node_id)["body"]["id"]

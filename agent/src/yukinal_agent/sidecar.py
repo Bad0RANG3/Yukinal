@@ -1084,7 +1084,9 @@ class PythonSidecar:
         parsed = _parse_memory_params(params, "list")
         try:
             memories = self._conversations.list_memories(
-                server_id=parsed.get("serverId"), scope=parsed.get("scope"), query=parsed.get("query", ""), limit=parsed.get("limit", 100),
+                server_id=parsed.get("serverId"), scope=parsed.get("scope"),
+                tenant_id=parsed.get("tenantId"), user_id=parsed.get("userId"),
+                query=parsed.get("query", ""), limit=parsed.get("limit", 100),
             )
         except ValueError as error:
             raise _RpcFault(RPC_INVALID_PARAMS, str(error)) from None
@@ -1094,6 +1096,7 @@ class PythonSidecar:
         parsed = _parse_memory_params(params, "save")
         try:
             memory = self._conversations.save_memory(scope=parsed["scope"], server_id=parsed.get("serverId"),
+                                                      tenant_id=parsed.get("tenantId"), user_id=parsed.get("userId"),
                                                       title=parsed["title"], content=parsed["content"], memory_id=parsed.get("id"),
                                                       expires_at=parsed.get("expiresAt"), supersedes=parsed.get("supersedes"),
                                                       origin=parsed.get("origin", "user"))
@@ -1103,7 +1106,14 @@ class PythonSidecar:
 
     def _memory_delete(self, params: object) -> dict[str, bool]:
         parsed = _parse_memory_params(params, "delete")
-        return {"deleted": self._conversations.delete_memory(parsed["id"], scope=parsed["scope"], server_id=parsed.get("serverId"))}
+        try:
+            deleted = self._conversations.delete_memory(
+                parsed["id"], scope=parsed["scope"], server_id=parsed.get("serverId"),
+                tenant_id=parsed.get("tenantId"), user_id=parsed.get("userId"),
+            )
+        except ValueError as error:
+            raise _RpcFault(RPC_INVALID_PARAMS, str(error)) from None
+        return {"deleted": deleted}
 
     async def _execute_run(
         self,
@@ -1254,8 +1264,11 @@ class PythonSidecar:
             context = self._conversations.context(request["sessionId"], request.get("targetId"), exclude_run=run_id,
                                                   max_bytes=available_bytes - memory_budget, query_text=request["promptText"])
             memory_retrieval: dict[str, Any] = {}
+            session_user_id = _safe_context_id("session", request["sessionId"])
             memories, sources = self._conversations.memory_context(
-                request.get("targetId"), request["promptText"], max_bytes=memory_budget, report=memory_retrieval,
+                request.get("targetId"), request["promptText"],
+                tenant_id="local", user_id=session_user_id,
+                max_bytes=memory_budget, report=memory_retrieval,
             )
             context_usage = {**context.usage, "memorySources": sources, "memoryRetrieval": memory_retrieval}
             context_usage["inputBytes"] = message_bytes([*memories, *context.messages]) if memories or context.messages else 0
@@ -2515,7 +2528,7 @@ def _run_checkpoint_binding(request: dict[str, Any]) -> str:
 
 
 def _parse_memory_params(value: object, action: str) -> dict[str, Any]:
-    fields = {"scope", "serverId"} | (
+    fields = {"scope", "serverId", "tenantId", "userId"} | (
         {"query", "limit"} if action == "list"
         else {"id", "title", "content", "expiresAt", "supersedes", "origin"} if action == "save"
         else {"id"})
@@ -2528,6 +2541,12 @@ def _parse_memory_params(value: object, action: str) -> dict[str, Any]:
         raise _RpcFault(RPC_INVALID_PARAMS, "invalid memory server")
     if scope == "server" and server_id is None or scope == "global" and server_id is not None:
         raise _RpcFault(RPC_INVALID_PARAMS, "server memory requires serverId; global memory cannot have one")
+    for field in ("tenantId", "userId"):
+        item = parsed.get(field)
+        if item is not None:
+            if not isinstance(item, str) or not item.strip() or len(item.strip()) > 128 or any(ch in item for ch in "\r\n\0"):
+                raise _RpcFault(RPC_INVALID_PARAMS, "invalid memory " + field)
+            parsed[field] = item.strip()
     if "id" in parsed or action == "delete":
         item = parsed.get("id")
         if not isinstance(item, str) or not item.strip() or len(item) > 256:

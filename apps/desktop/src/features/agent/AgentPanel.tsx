@@ -21,6 +21,7 @@ import {
   type ChatSession,
   type RestartRecord,
   type AgentSubagentConfig,
+  type TaskBudget,
 } from "@yukinal/shared";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
@@ -44,6 +45,7 @@ import { AgentNotices } from "./AgentNotices.js";
 import {
   commandHelpText,
   resolveMentionedServer,
+  SUSTAINED_GOAL_BUDGET,
   unavailableReason,
   type CommandContext,
   type MentionCandidate,
@@ -223,6 +225,7 @@ export function AgentPanel({ onCloseStart, onCloseEnd, workspace = false, worksp
     raw: string,
     sendAttachments: readonly AgentPromptPart[] = attachments,
     consumeDraft = true,
+    taskBudget?: TaskBudget,
   ): Promise<void> => {
     const text = raw.trim();
     const parts = promptPartsWithAttachments(text, sendAttachments);
@@ -281,6 +284,7 @@ export function AgentPanel({ onCloseStart, onCloseEnd, workspace = false, worksp
       uiContext,
       participant: { id: "operations-agent", label: "运维 Agent", kind: "agent" },
       taskId: preview || explicitGlobalScope ? null : selectedTaskId,
+      taskBudget,
       parts,
       persistUserMessage: (messageId, promptParts) =>
         sessions.recordUserMessage(text, messageId, preview ? null : focusServerId, promptParts),
@@ -344,6 +348,19 @@ export function AgentPanel({ onCloseStart, onCloseEnd, workspace = false, worksp
       case "help":
         run.appendSystemEntry(commandHelpText(commandContext));
         return;
+      case "goal": {
+        const goalText = submission.args.trim();
+        if (!goalText) {
+          run.appendSystemEntry("用法：/goal <目标描述>（将以显式长任务预算持续执行）。");
+          return;
+        }
+        if (runMode !== "goal") {
+          run.appendSystemEntry("/goal 需要将运行方式设为「目标」；当前模式不允许持续执行。");
+          return;
+        }
+        void send(goalText, attachments, true, { ...SUSTAINED_GOAL_BUDGET });
+        return;
+      }
       default:
         // 有可用性声明却没有对应实现 —— 必须报出来，而不是假装成功。
         run.appendSystemEntry(`命令 /${submission.spec.name} 尚未接入。`);

@@ -10,23 +10,36 @@ const memories: AgentMemory[] = [
 
 export function previewMemoryResponse(command: IpcCommandName, raw: unknown): unknown {
   const params = raw as Record<string, unknown>;
+  const tenantId = typeof params.tenantId === "string" && params.tenantId.trim() ? params.tenantId.trim() : "local";
+  const userId = typeof params.userId === "string" && params.userId.trim() ? params.userId.trim() : "";
   if (command === IPC_COMMANDS.agentMemoryList) {
     const currentNow = new Date().toISOString();
     const live = memories.filter((memory) => !memory.expiresAt || memory.expiresAt > currentNow);
     const superseded = new Set(live.map((memory) => memory.supersedes).filter((id): id is string => Boolean(id)));
     return {
-      memories: live.filter((memory) =>
-        !superseded.has(memory.id) &&
-        (!params.scope || memory.scope === params.scope) && (memory.scope === "global" || memory.serverId === params.serverId) &&
-        (!params.query || `${memory.title} ${memory.content}`.toLowerCase().includes(String(params.query).toLowerCase()))),
+      memories: live.filter((memory) => {
+        const memTenant = memory.tenantId ?? "local";
+        const memUser = memory.userId ?? "";
+        const userVisible = userId ? (memUser === "" || memUser === userId) : memUser === "";
+        return !superseded.has(memory.id) &&
+          memTenant === tenantId &&
+          userVisible &&
+          (!params.scope || memory.scope === params.scope) && (memory.scope === "global" || memory.serverId === params.serverId) &&
+          (!params.query || `${memory.title} ${memory.content}`.toLowerCase().includes(String(params.query).toLowerCase()));
+      }),
     };
   }
   if (command === IPC_COMMANDS.agentMemorySave) {
     const index = memories.findIndex((memory) => memory.id === params.id);
     const existing = memories[index];
-    if (existing && (existing.scope !== params.scope || existing.serverId !== params.serverId)) throw new Error("记忆范围不匹配");
+    if (existing && (existing.scope !== params.scope || existing.serverId !== params.serverId || (existing.tenantId ?? "local") !== tenantId || (existing.userId ?? "") !== userId)) {
+      throw new Error("记忆范围不匹配");
+    }
     const memory: AgentMemory = { id: existing?.id ?? `mem_preview_${crypto.randomUUID()}`, scope: params.scope as AgentMemory["scope"],
-      ...(typeof params.serverId === "string" ? { serverId: params.serverId } : {}), title: String(params.title), content: String(params.content), createdAt: existing?.createdAt ?? now, updatedAt: new Date().toISOString(),
+      ...(typeof params.serverId === "string" ? { serverId: params.serverId } : {}),
+      ...(tenantId !== "local" ? { tenantId } : {}),
+      ...(userId ? { userId } : {}),
+      title: String(params.title), content: String(params.content), createdAt: existing?.createdAt ?? now, updatedAt: new Date().toISOString(),
       ...(typeof params.expiresAt === "string" ? { expiresAt: params.expiresAt } : {}),
       ...(typeof params.supersedes === "string" ? { supersedes: params.supersedes } : {}),
       origin: params.origin === "model" ? "model" : "user" };
@@ -34,7 +47,9 @@ export function previewMemoryResponse(command: IpcCommandName, raw: unknown): un
     return { memory };
   }
   if (command === IPC_COMMANDS.agentMemoryDelete) {
-    const index = memories.findIndex((memory) => memory.id === params.id && memory.scope === params.scope && memory.serverId === params.serverId);
+    const index = memories.findIndex((memory) =>
+      memory.id === params.id && memory.scope === params.scope && memory.serverId === params.serverId &&
+      (memory.tenantId ?? "local") === tenantId && (memory.userId ?? "") === userId);
     if (index >= 0) memories.splice(index, 1);
     return { deleted: index >= 0 };
   }

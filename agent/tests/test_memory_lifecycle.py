@@ -143,11 +143,57 @@ class MemoryLifecycleTest(unittest.TestCase):
 
         upgraded = ConversationStore(legacy)
         columns = {row["name"] for row in upgraded._connection.execute("PRAGMA table_info(saved_memories)")}
-        self.assertTrue({"expires_at", "supersedes", "origin"} <= columns)
+        self.assertTrue({"tenant_id", "user_id", "expires_at", "supersedes", "origin"} <= columns)
         kept = upgraded.list_memories()
         self.assertEqual([(memory["id"], memory["origin"]) for memory in kept], [("mem_legacy", "user")])
         upgraded.save_memory(scope="global", server_id=None, title="修订", content="新值", supersedes="mem_legacy")
         upgraded.close()
+
+    def test_tenant_and_user_isolation_boundaries(self) -> None:
+        shared_a = self.store.save_memory(
+            scope="global", server_id=None, tenant_id="tenant-a", title="部署约定", content="租户A共享约定",
+        )
+        private_a1 = self.store.save_memory(
+            scope="global", server_id=None, tenant_id="tenant-a", user_id="alice",
+            title="个人排查笔记", content="alice私有部署约定",
+        )
+        private_a2 = self.store.save_memory(
+            scope="global", server_id=None, tenant_id="tenant-a", user_id="bob",
+            title="个人排查笔记", content="bob私有部署约定",
+        )
+        shared_b = self.store.save_memory(
+            scope="global", server_id=None, tenant_id="tenant-b", title="部署约定", content="租户B共享约定",
+        )
+
+        # Shared listing sees only tenant-shared rows (never private user rows or other tenants).
+        self.assertEqual([m["id"] for m in self.store.list_memories(tenant_id="tenant-a")], [shared_a["id"]])
+        self.assertEqual([m["id"] for m in self.store.list_memories(tenant_id="tenant-b")], [shared_b["id"]])
+        # A user sees their own private rows plus their tenant's shared rows, never another user or tenant.
+        alice_visible = {m["id"] for m in self.store.list_memories(tenant_id="tenant-a", user_id="alice")}
+        self.assertEqual(alice_visible, {shared_a["id"], private_a1["id"]})
+        alice_search = {m["id"] for m in self.store.list_memories(tenant_id="tenant-a", user_id="alice", query="部署约定")}
+        self.assertEqual(alice_search, {shared_a["id"], private_a1["id"]})
+        messages, sources = self.store.memory_context(None, "部署约定", tenant_id="tenant-a", user_id="alice")
+        self.assertIn("alice私有部署约定", str(messages))
+        self.assertIn("租户A共享约定", str(messages))
+        self.assertNotIn("bob私有部署约定", str(messages))
+        self.assertNotIn("租户B共享约定", str(messages))
+        self.assertEqual({s["id"] for s in sources}, {shared_a["id"], private_a1["id"]})
+
+        # Cross-tenant and cross-user supersedes/delete/update are rejected.
+        with self.assertRaises(ValueError):
+            self.store.save_memory(
+                scope="global", server_id=None, tenant_id="tenant-b", title="伪造修订", content="跨租户",
+                supersedes=shared_a["id"],
+            )
+        with self.assertRaises(ValueError):
+            self.store.save_memory(
+                scope="global", server_id=None, tenant_id="tenant-a", user_id="bob", title="伪造修订", content="跨用户",
+                supersedes=private_a1["id"],
+            )
+        self.assertFalse(self.store.delete_memory(private_a1["id"], scope="global", server_id=None, tenant_id="tenant-a", user_id="bob"))
+        self.assertFalse(self.store.delete_memory(shared_a["id"], scope="global", server_id=None, tenant_id="tenant-a", user_id="alice"))
+        self.assertTrue(self.store.delete_memory(private_a2["id"], scope="global", server_id=None, tenant_id="tenant-a", user_id="bob"))
 
 
 class MemoryToolTest(unittest.TestCase):
@@ -206,6 +252,48 @@ class MemoryToolTest(unittest.TestCase):
         with self.assertRaises(ToolCallError) as replay:
             asyncio.run(self.registry.execute("memory.propose", payload, approved))
         self.assertEqual(replay.exception.code, "approval_required")
+
+    def test_memory_tools_bind_tenant_and_user_from_execution_context(self) -> None:
+        self.store.save_memory(scope="global", server_id=None, tenant_id="tenant-a", title="共享", content="A共享")
+        self.store.save_memory(scope="global", server_id=None, tenant_id="tenant-b", title="共享", content="B共享")
+        self.store.save_memory(scope="global", server_id=None, tenant_id="tenant-a", user_id="user-other", title="私密", content="他人私密")
+
+        ctx_a = ExecutionContext(
+            task_id="task-tenant", tenant_id="tenant-a", user_id="user-alice",
+            allowed_tools=frozenset({"memory.search", "memory.propose"}),
+            allowed_target_ids=frozenset(), approved_actions={}, host_target={"host": "local"},
+            host_task_id=None, context_target_id=None, run_id="run-t", trace_id="trace-t",
+        )
+        found = asyncio.run(self.registry.execute("memory.search", {"scope": "global"}, ctx_a))
+        self.assertEqual(found.value["returned"], 1)
+        self.assertEqual(found.value["memories"][0]["tenantId"], "tenant-a")
+
+        # Model proposes a user-private memory: bound to ctx_a's tenant_id and user_id.
+        proposal = {"scope": "global", "visibility": "user", "title": "偏好", "content": "输出用简表"}
+        with self.assertRaises(ToolCallError) as pending:
+            asyncio.run(self.registry.execute("memory.propose", proposal, ctx_a))
+        approved_a = ExecutionContext(
+            task_id="task-tenant", tenant_id="tenant-a", user_id="user-alice",
+            allowed_tools=frozenset({"memory.search", "memory.propose"}),
+            allowed_target_ids=frozenset(),
+            approved_actions={pending.exception.approval_fingerprint: "grant-user-mem"},
+            host_target={"host": "local"}, host_task_id=None, context_target_id=None,
+            run_id="run-t", trace_id="trace-t",
+        )
+        saved = asyncio.run(self.registry.execute("memory.propose", proposal, approved_a))
+        self.assertEqual(saved.value["memory"]["tenantId"], "tenant-a")
+        self.assertEqual(saved.value["memory"]["userId"], "user-alice")
+        # Alice sees it; another user in tenant-a does not.
+        alice_after = asyncio.run(self.registry.execute("memory.search", {"scope": "global"}, ctx_a))
+        self.assertEqual(alice_after.value["returned"], 2)
+        ctx_other = ExecutionContext(
+            task_id="task-tenant", tenant_id="tenant-a", user_id="user-bob",
+            allowed_tools=frozenset({"memory.search"}), allowed_target_ids=frozenset(),
+            approved_actions={}, host_target={"host": "local"}, host_task_id=None,
+            context_target_id=None, run_id="run-t2", trace_id="trace-t2",
+        )
+        bob_after = asyncio.run(self.registry.execute("memory.search", {"scope": "global"}, ctx_other))
+        self.assertEqual(bob_after.value["returned"], 1)
 
     def test_propose_rejects_invalid_expiry_and_dangling_supersedes(self) -> None:
         for index, payload in enumerate((

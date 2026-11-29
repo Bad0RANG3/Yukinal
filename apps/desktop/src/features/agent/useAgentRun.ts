@@ -29,6 +29,7 @@ import {
   type ApprovalDecision,
   type ApprovalRequest,
   type IpcCommandMap,
+  type TaskBudget,
 } from "@yukinal/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -62,6 +63,8 @@ export type StartRunInput = {
   participant?: AgentParticipant;
   /** Optional durable investigation objective receiving read-only evidence. */
   taskId?: string | null;
+  /** Optional explicit task budget (used e.g. by `/goal` to declare a sustained-goal horizon). */
+  taskBudget?: TaskBudget;
   /** Exact prompt parts, including bounded images, PDFs and text files. Omitted means text-only fallback. */
   parts?: AgentPromptPart[];
   /**
@@ -266,7 +269,7 @@ export function useAgentRun(options: {
       return "failed";
     }
     const contentKey = JSON.stringify(parts);
-    const routingKey = JSON.stringify({ persona: input.persona, subagents: input.subagents, participant: input.participant, providerId: input.providerId, model: input.model, focusServerId: input.focusServerId, reasoningEffort: input.reasoningEffort, toolAccess: input.toolAccess, permissionMode: input.permissionMode, mode: input.mode });
+    const routingKey = JSON.stringify({ persona: input.persona, subagents: input.subagents, participant: input.participant, providerId: input.providerId, model: input.model, focusServerId: input.focusServerId, reasoningEffort: input.reasoningEffort, toolAccess: input.toolAccess, permissionMode: input.permissionMode, mode: input.mode, taskBudget: input.taskBudget });
     const previous = pendingAdmission.current;
     const reusable =
       previous?.prompt === prompt && JSON.stringify(previous.parts) === contentKey && previous.taskId === (input.taskId ?? null) && previous.routingKey === routingKey
@@ -313,6 +316,7 @@ export function useAgentRun(options: {
         runId: admitted.runId,
         sessionId: admitted.sessionId,
         taskId: input.taskId ?? undefined,
+        ...(input.taskBudget ? { taskBudget: input.taskBudget } : {}),
         prompt,
         messageId: admitted.messageId,
         parts,
