@@ -143,7 +143,7 @@ struct SidecarClient::Impl {
   std::thread stderr_thread;
   std::vector<std::thread> host_workers;
 
-  ~Impl() {
+  void shutdown_all() {
     {
       std::lock_guard lock(supervisor_mutex);
       supervisor_shutdown = true;
@@ -152,8 +152,13 @@ struct SidecarClient::Impl {
     }
     supervisor_cv.notify_all();
     if (supervisor_thread.joinable()) supervisor_thread.join();
-    reset();
+    if (process_started || monitor_thread.joinable() || stdout_thread.joinable() ||
+        stderr_thread.joinable() || !host_workers.empty()) {
+      reset();
+    }
   }
+
+  ~Impl() { shutdown_all(); }
 
   // --- framing and I/O -----------------------------------------------------
 
@@ -614,7 +619,12 @@ struct SidecarClient::Impl {
 SidecarClient::SidecarClient() : impl_(std::make_unique<Impl>()) {
   impl_->supervisor_thread = std::thread([this] { supervisor_loop(); });
 }
-SidecarClient::~SidecarClient() = default;
+SidecarClient::~SidecarClient() {
+  // Join every thread that dereferences `this->impl_` BEFORE `impl_` is reset:
+  // libc++'s `std::unique_ptr::reset()` nulls the stored pointer before calling
+  // `delete`, so joining those threads inside `~Impl()` segfaults on macOS.
+  if (impl_) impl_->shutdown_all();
+}
 
 void SidecarClient::configure(SidecarLaunch launch) {
   std::lock_guard lock(impl_->mutex);
