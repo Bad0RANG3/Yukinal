@@ -30,6 +30,7 @@ import { fileURLToPath } from "node:url";
 import {
   NATIVE_TOOLCHAIN_HINT,
   agentServiceBinaryCandidates,
+  formatGitHubErrorAnnotation,
   isMissingBuildToolOutput,
   nativeBuildArgs,
   nativeBuildFallbackDecision,
@@ -493,4 +494,23 @@ test("a captured step streams output and reports the child's exit status", async
   assert.equal(failed.status, 3);
   assert.match(failed.output, /ICoreWebView2Settings9/);
   assert.match(webView2SdkRepairHint(failed.output) ?? "", /local WebView2 SDK is older/);
+});
+
+test("GitHub Actions error annotations surface failing CTest targets and escape delimiters", () => {
+  const ctestOutput = [
+    "16/16 Test #16: desktop_host_sidecar_tests .......***Failed  0.85 sec",
+    "16: [sidecar-test] fatal: 100% reproducible failure",
+    "94% tests passed, 1 tests failed out of 16",
+    "The following tests FAILED:",
+    "\t 16 - desktop_host_sidecar_tests (Failed)",
+  ].join("\n");
+  const annotation = formatGitHubErrorAnnotation("configured native CTest suite", ctestOutput);
+  assert.match(annotation, /^::error title=configured native CTest suite::/);
+  assert.match(annotation, /The following tests FAILED:/);
+  assert.match(annotation, /16 - desktop_host_sidecar_tests/);
+  assert.match(annotation, /100%25 reproducible failure/);
+  assert.doesNotMatch(annotation, /\r|\n/);
+
+  const fallback = formatGitHubErrorAnnotation("unit:tests,extra", "line1\nAssertionError: boom");
+  assert.match(fallback, /^::error title=unit%3Atests%2Cextra::line1 \| AssertionError: boom$/);
 });

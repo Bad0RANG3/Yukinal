@@ -436,6 +436,48 @@ export async function runNativeBuildStep(
 }
 
 /**
+ * Format a concise single-line GitHub Actions `::error` annotation from a failed
+ * step's captured output so the run summary immediately surfaces failing CTest
+ * target names and error lines without needing raw log downloads.
+ */
+export function formatGitHubErrorAnnotation(stepName, output = "", maxLength = 2000) {
+  const escapeData = (value) =>
+    String(value ?? "")
+      .replaceAll("%", "%25")
+      .replaceAll("\r", "%0D")
+      .replaceAll("\n", "%0A");
+  const escapeProperty = (value) =>
+    escapeData(value)
+      .replaceAll(":", "%3A")
+      .replaceAll(",", "%2C");
+
+  const lines = String(output ?? "")
+    .split(/\r?\n/u)
+    .map((line) => line.trimEnd())
+    .filter((line) => line.trim().length > 0);
+
+  const ctestSummaryIndex = lines.findIndex((line) => /The following tests FAILED:/u.test(line));
+  let excerptLines;
+  if (ctestSummaryIndex !== -1) {
+    const failedList = lines.slice(ctestSummaryIndex, ctestSummaryIndex + 12);
+    const detailLines = lines
+      .slice(0, ctestSummaryIndex)
+      .filter((line) => /^\d+:\s|^The following tests|Failed|Timeout|fatal:|FAIL:|ERROR:|AssertionError/iu.test(line))
+      .slice(-16);
+    excerptLines = [...failedList, ...(detailLines.length > 0 ? ["---", ...detailLines] : [])];
+  } else {
+    excerptLines = lines.slice(-16);
+  }
+
+  let message = excerptLines.join(" | ");
+  if (!message) message = `${stepName} failed`;
+  if (message.length > maxLength) {
+    message = message.slice(0, maxLength - 3) + "...";
+  }
+  return `::error title=${escapeProperty(stepName)}::${escapeData(message)}`;
+}
+
+/**
  * Run a step while both streaming its output to the terminal and retaining it, so
  * the gate can react to what the tool printed (for example a WebView2 SDK error)
  * without hiding live build progress. Resolves to `{ status, output }`.
@@ -720,11 +762,12 @@ async function main() {
       ...(step.cwd ? { cwd: step.cwd } : {}),
       env: stepEnvironment ? { ...process.env, ...stepEnvironment } : process.env,
     };
+    const captureForCi = process.env.GITHUB_ACTIONS === "true";
     // Build output is streamed *and* retained so a WebView2-specific failure can be
     // recognised without buffering the whole build before the operator sees it.
     const result = step.run
       ? await step.run()
-      : step.captureOutput
+      : step.captureOutput || captureForCi
         ? await runStepCapturingOutput(step.command, step.args, options)
         : spawnCommandSync(step.command, step.args, { ...options, stdio: "inherit" });
     if (result.desktopHostSkipped) {
@@ -746,6 +789,9 @@ async function main() {
     if (result.status !== 0) {
       failures += 1;
       console.error(`✗ ${step.name} failed (exit ${result.status})`);
+      if (captureForCi) {
+        console.log(formatGitHubErrorAnnotation(step.name, String(result.output ?? "")));
+      }
       // A native build can fail before any compiler runs (no nmake/cl on PATH). That
       // is not a source defect, so it gets toolchain advice, never the compiler hint.
       const repair = step.repairFromOutput

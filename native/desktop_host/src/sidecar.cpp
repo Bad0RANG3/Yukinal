@@ -1281,26 +1281,34 @@ void SidecarClient::spawn_process(const SidecarLaunch& launch) {
   int child_stdin[2] = {-1, -1};
   int child_stdout[2] = {-1, -1};
   int child_stderr[2] = {-1, -1};
+  int exec_err[2] = {-1, -1};
   auto close_pair = [](int (&fds)[2]) {
     if (fds[0] >= 0) { close(fds[0]); fds[0] = -1; }
     if (fds[1] >= 0) { close(fds[1]); fds[1] = -1; }
   };
-  if (pipe(child_stdin) != 0 || pipe(child_stdout) != 0 || pipe(child_stderr) != 0) {
+  if (pipe(child_stdin) != 0 || pipe(child_stdout) != 0 || pipe(child_stderr) != 0 ||
+      pipe(exec_err) != 0) {
     close_pair(child_stdin);
     close_pair(child_stdout);
     close_pair(child_stderr);
+    close_pair(exec_err);
     throw SidecarError("The desktop host could not create the Agent sidecar pipes");
   }
-  // Keep parent-owned pipe ends out of any unrelated concurrent child process.
+  // Keep parent-owned pipe ends out of any unrelated concurrent child process,
+  // and close `exec_err[1]` automatically on a successful `execve` so the parent
+  // observes EOF (success) vs an errno payload (spawn failure) synchronously.
   (void)fcntl(child_stdin[1], F_SETFD, FD_CLOEXEC);
   (void)fcntl(child_stdout[0], F_SETFD, FD_CLOEXEC);
   (void)fcntl(child_stderr[0], F_SETFD, FD_CLOEXEC);
+  (void)fcntl(exec_err[0], F_SETFD, FD_CLOEXEC);
+  (void)fcntl(exec_err[1], F_SETFD, FD_CLOEXEC);
 
   const auto child = fork();
   if (child < 0) {
     close_pair(child_stdin);
     close_pair(child_stdout);
     close_pair(child_stderr);
+    close_pair(exec_err);
     throw SidecarError("The desktop host could not fork the Python Agent sidecar");
   }
   if (child == 0) {
@@ -1313,15 +1321,36 @@ void SidecarClient::spawn_process(const SidecarLaunch& launch) {
     close(child_stdout[1]);
     close(child_stderr[0]);
     close(child_stderr[1]);
-    if (!working_dir_str.empty()) {
-      (void)chdir(working_dir_str.c_str());
+    close(exec_err[0]);
+    if (!working_dir_str.empty() && chdir(working_dir_str.c_str()) != 0) {
+      const int err = errno;
+      (void)::write(exec_err[1], &err, sizeof(err));
+      _exit(127);
     }
     execve(exec_path.c_str(), argv.data(), envp.data());
+    const int err = errno;
+    (void)::write(exec_err[1], &err, sizeof(err));
     _exit(127);
   }
   close(child_stdin[0]);
   close(child_stdout[1]);
   close(child_stderr[1]);
+  close(exec_err[1]);
+  int child_errno = 0;
+  ssize_t err_bytes = 0;
+  do {
+    err_bytes = ::read(exec_err[0], &child_errno, sizeof(child_errno));
+  } while (err_bytes < 0 && errno == EINTR);
+  close(exec_err[0]);
+  if (err_bytes > 0) {
+    close(child_stdin[1]);
+    close(child_stdout[0]);
+    close(child_stderr[0]);
+    int status = 0;
+    while (waitpid(child, &status, 0) < 0 && errno == EINTR) {}
+    throw SidecarError("The desktop host could not start the Python Agent sidecar (errno " +
+                       std::to_string(child_errno) + ")");
+  }
   impl_->stdin_write = child_stdin[1];
   impl_->stdout_read = child_stdout[0];
   impl_->stderr_read = child_stderr[0];

@@ -1003,12 +1003,39 @@ struct McpSupervisor::Impl {
     session->stdout_read = parent_out;
     session->stderr_read = parent_err;
 #else
+    // Prepare argv before fork(): other host threads (sidecar supervisor,
+    // terminal dispatcher) are live when MCP servers launch, so allocating in
+    // the forked child is async-signal-unsafe on macOS/POSIX.
+    std::vector<std::string> arguments;
+    arguments.reserve(1 + args.size());
+    arguments.push_back(command);
+    for (const auto& argument : args) arguments.push_back(argument.get<std::string>());
+    std::vector<char*> argv;
+    argv.reserve(arguments.size() + 1);
+    for (auto& argument : arguments) argv.push_back(argument.data());
+    argv.push_back(nullptr);
+
     int in_pipe[2] = {-1, -1}, out_pipe[2] = {-1, -1}, err_pipe[2] = {-1, -1};
+    auto close_pair = [](int (&fds)[2]) {
+      if (fds[0] >= 0) { close(fds[0]); fds[0] = -1; }
+      if (fds[1] >= 0) { close(fds[1]); fds[1] = -1; }
+    };
     if (pipe(in_pipe) != 0 || pipe(out_pipe) != 0 || pipe(err_pipe) != 0) {
+      close_pair(in_pipe);
+      close_pair(out_pipe);
+      close_pair(err_pipe);
       throw std::runtime_error("could not create the MCP server pipes");
     }
+    (void)fcntl(in_pipe[1], F_SETFD, FD_CLOEXEC);
+    (void)fcntl(out_pipe[0], F_SETFD, FD_CLOEXEC);
+    (void)fcntl(err_pipe[0], F_SETFD, FD_CLOEXEC);
     const auto child = fork();
-    if (child < 0) throw std::runtime_error("could not fork the MCP server process");
+    if (child < 0) {
+      close_pair(in_pipe);
+      close_pair(out_pipe);
+      close_pair(err_pipe);
+      throw std::runtime_error("could not fork the MCP server process");
+    }
     if (child == 0) {
       dup2(in_pipe[0], STDIN_FILENO);
       dup2(out_pipe[1], STDOUT_FILENO);
@@ -1019,13 +1046,7 @@ struct McpSupervisor::Impl {
       close(out_pipe[1]);
       close(err_pipe[0]);
       close(err_pipe[1]);
-      std::vector<std::string> arguments;
-      arguments.push_back(command);
-      for (const auto& argument : args) arguments.push_back(argument.get<std::string>());
-      std::vector<char*> argv;
-      for (auto& argument : arguments) argv.push_back(argument.data());
-      argv.push_back(nullptr);
-      execvp(command.c_str(), argv.data());
+      execvp(arguments[0].c_str(), argv.data());
       _exit(127);
     }
     close(in_pipe[0]);
