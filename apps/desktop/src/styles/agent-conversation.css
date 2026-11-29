@@ -230,14 +230,16 @@
 
 /* Keep request controls stable while send and stop exchange places. */
 .agent-composer-toolbar-left { gap: 5px; }
-.agent-composer .agent-reasoning-picker { position: static; flex: 0 1 auto; max-width: 100%; }
-.agent-composer .agent-effort-trigger { min-width: 0; min-height: 32px; padding-inline: 7px; }
+/* 窄面板里工具栏只能占一行，所以模型选择器必须能被压缩：
+   文本溢出改成省略号，而不是把右侧发送键挤到第二行。 */
+.agent-composer .agent-reasoning-picker { position: static; flex: 0 1 auto; min-width: 0; max-width: 100%; }
+.agent-composer .agent-effort-trigger { min-width: 0; max-width: 100%; min-height: 32px; padding-inline: 7px; overflow: hidden; }
 .agent-composer .agent-effort-trigger[aria-expanded="true"] { background: var(--material-active); color: var(--text); }
 .agent-effort-trigger > svg:last-child { flex-shrink: 0; transition: transform var(--motion-fast) var(--motion-ease); }
 .agent-effort-trigger[aria-expanded="true"] > svg:last-child { transform: rotate(180deg); }
 .agent-composer .agent-effort-menu { left: 8px; right: auto; width: min(300px, calc(100% - 16px)); max-height: min(420px, 55svh); overflow: auto; transform-origin: bottom left; }
-.agent-composer .agent-settings-trigger { gap: 5px; padding-inline: 7px; }
-.agent-control-label { font-size: var(--text-caption); white-space: nowrap; }
+.agent-composer .agent-settings-trigger { flex: 0 1 auto; gap: 5px; min-width: 32px; padding-inline: 7px; overflow: hidden; }
+.agent-control-label { font-size: var(--text-caption); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .agent-settings-trigger > svg { transition: transform var(--motion-fast) var(--motion-ease); }
 .agent-settings-trigger.is-open > svg { transform: rotate(30deg); }
 .agent-composer-action { display: grid; flex: 0 0 auto; width: calc(3em + 44px); min-width: 80px; min-height: 36px; font-size: var(--text-caption); align-items: center; justify-items: end; }

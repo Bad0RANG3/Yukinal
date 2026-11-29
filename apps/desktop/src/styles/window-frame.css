@@ -301,7 +301,10 @@
 @media (min-width: 1024px) {
   .windows-shell-body .app-shell.ai-first {
     --workspace-nav-width: clamp(236px, 18vw, 272px);
-    --workspace-agent-width: clamp(330px, 27vw, 410px);
+    /* 对话列是主要工作面，330px 的下限会把模型名、状态行和发送键挤到互相
+       抢位置：工具栏只能换行，输入区看上去被压成一坨。下限抬到 356px，
+       上限也放宽，中心区仍然保有 1fr 的余量。 */
+    --workspace-agent-width: clamp(356px, 29vw, 440px);
     --workspace-side-inset: 16px;
     grid-template-columns: var(--workspace-nav-width) minmax(0, 1fr) var(--workspace-agent-width);
     grid-template-rows: minmax(0, 1fr);

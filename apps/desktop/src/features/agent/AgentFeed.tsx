@@ -10,6 +10,7 @@ import { useId, useLayoutEffect, useMemo, useRef, type RefObject, type ReactNode
 
 import type { ApprovalDecision, ApprovalRequest } from "@yukinal/shared";
 
+import { Icon } from "../../components/Icon.js";
 import { AgentEntryView, toolActionLabel } from "./AgentEntryView.js";
 import { ConversationScrollRail } from "./ConversationScrollRail.js";
 import { conversationTurns } from "./conversation-scroll.js";
@@ -94,7 +95,9 @@ export function AgentFeed({
       {entries.length === 0 ? (
         <div className="agent-empty">
           <div className="agent-empty-copy">
+            <span className="agent-empty-mark" aria-hidden="true"><Icon name="sparkle" size="lg" /></span>
             <strong>新任务</strong>
+            <p>描述你要处理的事，我会在服务器上执行并逐步说明。</p>
           </div>
         </div>
       ) : (

@@ -3,7 +3,9 @@
 .app-shell.ai-first,
 .native-workspace .app-shell.ai-first {
   --workspace-nav-width: clamp(280px, calc(100px + 11vw), 360px);
-  --workspace-inspector-width: clamp(340px, calc(150px + 14vw), 400px);
+  /* 对话列（DOM 里排在第三，被浏览器放进第二条 minmax 之后的轨道）需要比
+     表单型 inspector 更宽：状态行、模型名、发送键三者同排时 340px 不够。 */
+  --workspace-inspector-width: clamp(356px, calc(160px + 15vw), 440px);
   --workspace-side-inset: var(--space-group);
   --ai-frame-width: 100%;
   --ai-reading-width: 760px;
@@ -122,15 +124,20 @@
 .ai-first .agent-markdown > :is(.md-paragraph, .md-list, .md-quote):not(:last-child) { margin-bottom: .55em; }
 .ai-first .entry-label, .ai-first .agent-reasoning-summary { font-size: var(--text-caption); }
 .ai-first .agent-reasoning-text, .ai-first .agent-notice { font-size: var(--ai-chat-text); line-height: var(--ai-chat-line-height); }
-.ai-first .agent-conversation.is-empty { justify-content: center; padding-block: 32px clamp(64px, 10vh, 112px); }
-.ai-first .agent-conversation.is-empty .agent-feed-frame { flex: 0 0 auto; overflow: visible; }
-.ai-first .agent-conversation.is-empty .agent-feed { flex: 0 0 auto; overflow: visible; padding-block: 0 24px; }
+/* 空态：标题占满剩余高度并垂直居中，输入框贴住列底。
+   旧写法把标题和输入框当成一个整体居中，于是 740px 高的列里上下一共留白 400px，
+   输入框漂在半空、下面一大片空白——这正是「挤成一坨」的来源。 */
+.ai-first .agent-conversation.is-empty { justify-content: flex-start; padding-block: 0; }
+.ai-first .agent-conversation.is-empty .agent-feed-frame { display: flex; flex: 1 1 0; align-items: center; justify-content: center; overflow: hidden; }
+.ai-first .agent-conversation.is-empty .agent-feed { display: flex; flex: 0 0 auto; width: 100%; align-items: center; justify-content: center; overflow: visible; padding-block: 0; }
 .ai-first .agent-empty { flex: 0 0 auto; justify-content: center; align-items: center; min-height: 0; margin: 0; padding: 0; text-align: center; }
-.ai-first .agent-empty-copy { display: flex; min-width: 0; flex-direction: column; gap: 8px; }
-.ai-first .agent-empty strong { display: block; margin: 0; font-size: var(--text-title); line-height: 1.4; font-weight: 500; letter-spacing: -.025em; }
-.ai-first .agent-empty p { max-width: 52ch; margin: 0; font-size: var(--text-body); line-height: 1.75; color: var(--muted); }
-.ai-first .agent-input-region { width: min(calc(100% - 2 * var(--ai-content-inset)), var(--ai-reading-width)); align-self: center; padding-bottom: var(--ai-content-inset); }
-.ai-first .agent-conversation.is-empty .agent-input-region { padding-bottom: 0; }
+.ai-first .agent-empty-copy { display: flex; min-width: 0; flex-direction: column; align-items: center; gap: 10px; }
+.ai-first .agent-empty-mark { display: grid; place-items: center; width: 44px; height: 44px; margin: 0 0 2px; border: 1px solid var(--edge-subtle); border-radius: var(--radius-card); background: var(--material-inset); color: var(--muted); }
+.ai-first .agent-empty strong { display: block; margin: 0; font-size: var(--text-heading); line-height: 1.4; font-weight: 500; letter-spacing: -.02em; }
+.ai-first .agent-empty p { max-width: 30ch; margin: 0; font-size: var(--text-label); line-height: 1.7; color: var(--faint); text-wrap: balance; }
+.ai-first .agent-input-region { display: flex; flex-direction: column; gap: 10px; width: min(calc(100% - 2 * var(--ai-content-inset)), var(--ai-reading-width)); align-self: center; padding-bottom: var(--ai-content-inset); }
+.ai-first .agent-input-region > .agent-recent-conversations { margin: 0 4px; }
+.ai-first .agent-conversation.is-empty .agent-input-region { padding-bottom: var(--ai-content-inset); }
 .ai-first .agent-input-notices:not(:empty) { display: flex; flex-direction: column; gap: 6px; max-height: min(160px, 20vh); margin: 0; padding: 0; overflow: auto; }
 .ai-first .agent-notice { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin: 0; padding: 0 4px; border: 0; background: transparent; color: var(--muted); }
 .ai-first .agent-notice .text-button { flex-shrink: 0; padding: 3px 0; background: transparent; color: var(--text); font-size: var(--text-label); }

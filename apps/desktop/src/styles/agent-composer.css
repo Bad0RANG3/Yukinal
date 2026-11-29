@@ -369,10 +369,12 @@
   align-items: center;
 }
 
+/* 工具栏必须是一条：右侧发送键掉到第二行时，输入框会凭空长出 40px，
+   整块面板看上去被压扁成一坨。左组允许收缩（模型名省略号），但不换行。 */
 .agent-composer-toolbar {
   justify-content: space-between;
   gap: 8px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
 }
 
 .agent-composer-toolbar-left,
@@ -383,7 +385,7 @@
 
 .agent-composer-toolbar-left {
   flex: 1 1 auto;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
 }
 
 .agent-composer-toolbar-right {
@@ -391,7 +393,7 @@
   max-width: 100%;
   margin-left: auto;
   justify-content: flex-end;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
 }
 
 .agent-composer-tool.agent-settings-trigger {
