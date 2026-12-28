@@ -1,0 +1,5 @@
+{"id": "FAQ-01", "question": "如何确认 Nginx 上游是否可达？", "answer": "在 Nginx 主机上直接对上游地址和端口发起连接，例如 `curl -sv --max-time 3 http://10.0.0.12:8080/healthz`，再对比 error.log 中的 upstream 记录。连通但超时说明上游处理慢，不可达说明网络或监听问题。", "tags": ["nginx"], "updated_at": "2026-11-26"}
+{"id": "FAQ-02", "question": "journald 日志占满磁盘怎么办？", "answer": "先用 `journalctl --disk-usage` 确认占用，再按时间或大小清理，例如 `journalctl --vacuum-size=2G`。长期方案是在 `/etc/systemd/journald.conf` 设置 `SystemMaxUse`，并确认 `Storage=persistent` 时的轮转策略。", "tags": ["systemd", "disk"], "updated_at": "2026-11-26"}
+{"id": "FAQ-03", "question": "如何判断端口被哪个进程占用？", "answer": "`ss -lntup` 直接给出监听地址与进程，`ss -lntup | grep 8080` 可以定位单个端口。没有权限看到进程名时使用 `sudo`，或结合 `/proc/<pid>/cmdline` 确认完整命令行。", "tags": ["network"], "updated_at": "2026-11-26"}
+{"id": "FAQ-04", "question": "容器日志文件无限增长如何限制？", "answer": "为服务设置日志驱动上限，例如 `/etc/docker/daemon.json` 中的 `log-opts`：`max-size=100m`、`max-file=3`。已经在运行的容器需要重建才能应用新的日志配置。", "tags": ["docker"], "updated_at": "2026-11-27"}
+{"id": "FAQ-05", "question": "重启后服务没有自动起来", "answer": "", "tags": ["systemd"], "updated_at": "2026-11-27"}

@@ -1,0 +1,1291 @@
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("../assets/fonts/JetBrainsMono-Regular.ttf") format("truetype");
+  font-display: swap;
+  font-style: normal;
+  font-weight: 400;
+}
+
+.workspace-pages { display: contents; }
+.workspace-pages[hidden] { display: none; }
+.getting-started { max-width: 900px; margin: 0 auto; padding: 28px; display: flex; flex-direction: column; gap: 20px; }
+.getting-started p { color: var(--muted); line-height: 1.7; }
+.getting-started h2 { margin: 8px 0; font-size: var(--text-title); }
+.getting-started h3 { margin: 0 0 12px; font-size: var(--text-subheading); }
+.getting-started-header, .getting-started-footer { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+.getting-started-footer > span { color: var(--faint); font-size: var(--text-label); }
+.getting-started-steps { display: grid; grid-template-columns: repeat(3, 1fr); list-style: none; padding: 0; margin: 0; gap: 12px; }
+.getting-started-steps li { padding: 14px; border: 1px solid var(--line); border-radius: var(--control-radius); color: var(--faint); line-height: 1.7; }
+.getting-started-steps li span { display: block; font-size: var(--text-label); }
+.getting-started-steps li[aria-current="step"] { background: var(--panel-raised); border-color: var(--accent); color: var(--text); }
+.getting-started .settings-card { margin: 0; min-width: 0; }
+@media (max-width: 700px) {
+  .getting-started { padding: 16px; }
+  .getting-started-steps { grid-template-columns: 1fr; gap: 6px; }
+  .getting-started-steps li span { display: inline; margin-right: 10px; }
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("../assets/fonts/JetBrainsMono-SemiBold.ttf") format("truetype");
+  font-display: swap;
+  font-style: normal;
+  font-weight: 600 800;
+}
+
+@font-face {
+  font-family: "JetBrains Mono NL";
+  src: url("../assets/fonts/JetBrainsMonoNL-Regular.ttf") format("truetype");
+  font-display: swap;
+  font-style: normal;
+  font-weight: 400;
+}
+
+@font-face {
+  font-family: "JetBrains Mono NL";
+  src: url("../assets/fonts/JetBrainsMonoNL-SemiBold.ttf") format("truetype");
+  font-display: swap;
+  font-style: normal;
+  font-weight: 600 800;
+}
+
+@font-face {
+  font-family: "JetBrains Mono Nerd";
+  src: url("../assets/fonts/JetBrainsMonoNLNerdFontMono-Regular.ttf") format("truetype");
+  font-display: swap;
+  font-style: normal;
+  font-weight: 400;
+}
+
+
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg-gradient, var(--bg));
+  background-attachment: fixed;
+  color: var(--text);
+  font-size: var(--ui-font-size, 14.5px);
+  font-weight: 450;
+  -webkit-font-smoothing: auto;
+  font-optical-sizing: auto;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: var(--opacity-disabled);
+}
+
+.app-shell {
+  display: grid;
+  height: 100%;
+}
+
+.app-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+
+.brand-mark {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--ok-line);
+}
+
+/* 图标铺满容器：等比缩放到 38px，留白由图标自己提供，容器不再加 padding。 */
+.brand-mark img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  -webkit-user-drag: none;
+}
+
+.rail-nav {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+}
+
+.rail-button {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  border: 1px solid transparent;
+  background: transparent;
+}
+
+
+
+/* `.rail-icon` used to hold a text glyph, which is why this rule once carried a
+   font-size. Icons are SVG now and the size lives in the `ICON_SIZE` scale, so
+   the wrapper only has to be a centring box. */
+.rail-icon {
+  place-items: center;
+}
+
+.server-sidebar {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}.server-sidebar-header, .server-list-meta, .workspace-header, .section-heading, .metric-card-topline, .identity-line, .agent-header, .agent-title, .approval-heading{
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.server-sidebar-header-actions { display: flex; align-items: center; gap: 6px; }
+
+.eyebrow {
+  margin: 0 0 5px;
+  color: var(--faint);
+  font-weight: 650;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.server-sidebar h2,
+.workspace-header h1,
+.agent-header h2,
+.overview-title,
+.section-heading h2,
+.section-heading h3,
+.empty-state h2 {
+  margin: 0;
+  color: var(--text);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+
+/* A fixed square that centres one icon. The `font-size`/`line-height` pair this
+   rule used to carry was for the text glyphs that predated the SVG icon set;
+   with the icon contract in place the grid does the centring and no glyph
+   metrics are involved. */
+.icon-button {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border: 1px solid var(--line-strong);
+  color: var(--muted);
+}
+
+.icon-button:hover {
+  color: var(--accent);
+}
+
+.icon-button-accent {
+  color: var(--accent);
+}
+
+.server-search {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid var(--line);
+  color: var(--faint);
+  padding: 8px 9px;
+}
+
+
+.server-search input {
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: var(--text-label);
+}
+
+.server-search input::placeholder {
+  color: var(--faint);
+}
+
+.search-clear,
+.text-button {
+  border: 0;
+  background: transparent;
+  color: var(--faint);
+  padding: 0;
+}
+
+.search-clear:hover,
+.text-button:hover {
+  color: var(--accent);
+}
+
+.server-list-meta {
+  margin: 17px 2px 8px;
+  color: var(--faint);
+  font-size: var(--text-caption);
+}
+
+.server-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.server-row {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 9px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--muted);
+  padding: 10px 9px;
+  text-align: left;
+}
+
+.server-row:hover {
+  background: var(--panel-soft);
+  color: var(--text);
+}
+
+.server-row-selected {
+  border-color: var(--ok-line);
+  background: var(--ok-surface);
+  color: var(--text);
+}
+
+.server-dot,
+.health-dot,
+.container-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  border-radius: var(--radius-circle);
+  background: var(--faint);
+}
+
+.server-dot-production,
+.health-dot-critical {
+  background: var(--danger);
+  box-shadow: var(--shadow-status);
+}
+
+.server-dot-staging,
+.health-dot-warning {
+  background: var(--warning);
+}
+
+.server-dot-development,
+.health-dot-healthy,
+.container-dot-running {
+  background: var(--success);
+}
+
+.server-dot-local {
+  background: var(--accent);
+}
+
+.server-row-copy {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.server-row-name {
+  overflow: hidden;
+  color: inherit;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 「主机:端口」拆成两段来省略，而不是整行一起省略。
+   整行一起省略时，`text-overflow: ellipsis` 从右往左吃掉字符 —— 而排在最后的
+   恰好是端口。窗口收到 1150px 以下时侧栏从 248px 变窄到 228px，这一行只溢出
+   3px，却刚好把 `:22` 整个换成省略号（实测），于是「连哪台机器的哪个端口」
+   这个列表里最要紧的信息没了。
+   拆开之后，可压缩的只有主机名部分：主机可以省，端口永远显示。 */
+.server-row-detail {
+  display: flex;
+  min-width: 0;
+  color: var(--faint);
+  white-space: nowrap;
+}
+
+.server-row-host {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.server-row-port {
+  flex-shrink: 0;
+}
+
+.server-row-env {
+  color: var(--faint);
+}
+
+.inline-error {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  border: 1px solid var(--danger-line);
+  color: var(--danger);
+  margin: 4px 0 10px;
+  padding: 10px;
+  font-size: var(--text-caption);
+}
+
+.inline-error span {
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.text-button-danger {
+  align-self: flex-start;
+  font-size: var(--text-caption);
+}
+
+.workspace-main {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.workspace-header {
+  border-bottom: 1px solid var(--line);
+}
+
+
+.workspace-header-meta {
+  display: flex;
+  align-items: center;
+}
+
+.server-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--line);
+}
+
+.server-tab {
+  position: relative;
+  border: 0;
+  background: transparent;
+  color: var(--faint);
+}
+
+.server-tab:hover {
+  color: var(--muted);
+}
+
+.server-tab-active {
+  color: var(--accent);
+}
+
+.server-tab-active::after {
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: 2px;
+  background: var(--accent);
+  content: "";
+}
+
+.workspace-content {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+}
+
+.overview-connection-notice,
+.overview-observation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--card-radius);
+  background: var(--surface-2);
+  padding: 12px 14px;
+}
+
+.overview-connection-notice {
+  margin-bottom: 18px;
+  border-color: var(--warn-line);
+  background: var(--warn-surface);
+}
+
+.overview-connection-notice strong {
+  color: var(--warning);
+  font-size: var(--text-label);
+}
+
+.overview-connection-notice p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: var(--text-caption);
+  line-height: 1.5;
+}
+
+.overview-connection-notice .overview-connection-error {
+  color: var(--danger);
+  overflow-wrap: anywhere;
+}
+
+.overview-connection-label,
+.overview-freshness {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  color: var(--muted);
+  padding: 4px 8px;
+  font-size: var(--text-caption);
+  white-space: nowrap;
+}
+
+.overview-connection-label-connected,
+.overview-collector-state-success,
+.overview-freshness-fresh {
+  color: var(--success);
+}
+
+.overview-connection-label-error,
+.overview-collector-state-failure,
+.overview-freshness-stale {
+  color: var(--danger);
+}
+
+.overview-connection-label-connecting,
+.overview-freshness-unknown {
+  color: var(--warning);
+}
+
+.overview-freshness-offline {
+  color: var(--faint);
+}
+
+.overview-freshness > span {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-circle);
+  background: currentColor;
+}
+
+.overview-observation {
+  align-items: flex-start;
+  margin-top: 18px;
+}
+
+.overview-observation-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  width: 100%;
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+
+.overview-observation-heading strong {
+  color: var(--text);
+  font-size: var(--text-caption);
+}
+
+.overview-observation-partial .overview-observation-heading strong,
+.overview-observation-incomplete .overview-observation-heading strong {
+  color: var(--warning);
+}
+
+.overview-observation-failed .overview-observation-heading strong {
+  color: var(--danger);
+}
+
+.overview-observation-complete .overview-observation-heading strong {
+  color: var(--success);
+}
+
+.overview-observation-unknown .overview-observation-heading strong {
+  color: var(--faint);
+}
+
+.overview-observation > p {
+  margin: 0;
+  color: var(--faint);
+  font-size: var(--text-caption);
+  line-height: 1.5;
+}
+
+.overview-observation .overview-collector-summary,
+.overview-observation .overview-refreshing {
+  width: 100%;
+}
+
+.overview-refreshing {
+  color: var(--accent) !important;
+}
+
+.overview-collector-details {
+  width: 100%;
+  border-top: 1px solid var(--line);
+  padding-top: 9px;
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+
+.overview-collector-details summary {
+  width: fit-content;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.overview-collector-details ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 7px 14px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.overview-collector-details li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 5px 8px;
+  min-width: 0;
+}
+
+.overview-collector-details li > span:first-child {
+  color: var(--text);
+}
+
+.overview-collector-details time,
+.overview-collector-details li > span:last-child {
+  color: var(--faint);
+}
+
+.overview-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.overview-shortcuts .button-secondary,
+.overview-shortcuts .button-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+
+.overview-hero {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.identity-line {
+  justify-content: flex-start;
+}
+
+/* 概览页顶部的大字服务器名。它不再是标题元素（名字已经是这一页的 h1，
+   再标一次 h2 只会让读屏连听两遍），所以排版挂在类上而不是 `h2` 标签上。
+   字号不写在这里 —— 它和各个页头一起在下面那条 `.overview-title, ...-page-header h2`
+   里定，那里才是这套「页面级大字」的统一出处（原先两条规则同权重，靠源码顺序
+   由下面那条生效，字号一直是 23px 而不是这里的 27px）。 */
+.overview-title {
+  margin-top: 15px;
+}
+
+.overview-subtitle {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+
+.health-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: var(--text-label);
+}
+
+.health-label-critical {
+  color: var(--danger);
+}
+
+.health-label-warning {
+  color: var(--warning);
+}
+
+.health-label-healthy {
+  color: var(--success);
+}
+
+.refresh-button {
+  flex: 0 0 auto;
+}
+
+
+.button-secondary:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.server-facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border: 1px solid var(--line);
+}
+
+.server-facts div {
+  padding: 14px 16px;
+}
+
+.server-facts dt {
+  margin-bottom: 6px;
+  color: var(--faint);
+  text-transform: uppercase;
+}
+
+.server-facts dd {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--text-label);
+}
+
+
+.section-heading {
+  align-items: flex-end;
+  margin-bottom: 13px;
+}
+
+.section-heading h2,
+.section-heading h3 {
+  font-size: var(--text-subheading);
+}
+
+.section-note {
+  color: var(--faint);
+}
+
+.metric-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.metric-card {
+  border: 1px solid var(--line);
+}
+
+.metric-card-topline {
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+
+.metric-card strong {
+  display: block;
+  margin: 12px 0 10px;
+  color: var(--text);
+  font-size: var(--text-title);
+  font-weight: 500;
+}
+
+.metric-status {
+  font-size: var(--text-caption);
+}
+
+.metric-status-healthy {
+  color: var(--success);
+}
+
+.metric-status-warning {
+  color: var(--warning);
+}
+
+.metric-status-critical {
+  color: var(--danger);
+}
+
+.metric-status-unknown {
+  color: var(--faint);
+}
+
+.metric-track {
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--material-inset);
+}
+
+.metric-fill {
+  height: 100%;
+  border-radius: inherit;
+}
+
+.metric-fill-healthy {
+  background: var(--success);
+}
+
+.metric-fill-warning {
+  background: var(--warning);
+}
+
+.metric-fill-critical {
+  background: var(--danger);
+}
+
+.metric-fill-unknown {
+  background: var(--faint);
+}
+
+.metric-hint {
+  display: block;
+  margin-top: 10px;
+  overflow: hidden;
+  color: var(--faint);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attention-panel {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  margin-top: 20px;
+  border: 1px solid var(--warn-line);
+  background: var(--warn-surface);
+  color: var(--warning);
+  padding: 14px;
+}
+
+.attention-critical {
+  border-color: var(--danger-line);
+  background: var(--danger-surface);
+  color: var(--danger);
+}
+
+.attention-icon,
+.error-panel-icon {
+  display: grid;
+  width: 19px;
+  height: 19px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-circle);
+}
+
+.attention-panel strong,
+.error-panel strong {
+  display: block;
+  font-size: var(--text-label);
+}
+
+.attention-panel p,
+.error-panel p {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: var(--text-caption);
+  line-height: 1.55;
+}
+
+.attention-critical p {
+  color: var(--text);
+}
+
+.split-sections {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  /* 概览页的竖直节奏由各块自己的 margin 决定（.server-facts 24px、
+     .section-block 20px），相邻 margin 会合并成较大的那个。但 .split-sections 是
+     网格容器：它的子块带着 margin，网格又不会让它们穿透出去合并 —— 所以缺了这条
+     的话，这一块会**紧贴**上面那张「资源概况」卡片（实测 gap = 0），而页面上其他
+     每一处都是 20–24px。补上 24px，节奏才是连续的。 */
+  margin-top: 24px;
+}
+
+.section-block-flex {
+  min-width: 0;
+}
+
+.container-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.container-list li {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--info-line);
+  padding-bottom: 9px;
+  font-size: var(--text-caption);
+}
+
+.container-name {
+  color: var(--text);
+}
+
+.container-meta {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--faint);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.muted-copy,
+.activity-empty {
+  color: var(--faint);
+  font-size: var(--text-caption);
+  line-height: 1.55;
+}
+
+.activity-empty {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-control);
+  padding: 13px;
+}
+
+.activity-empty p {
+  margin: 0;
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.page-empty {
+  min-height: 360px;
+  margin: auto;
+}
+
+.compact-empty {
+  align-items: flex-start;
+  justify-content: flex-start;
+  margin: 23px 4px;
+  text-align: left;
+}
+
+.empty-state h2 {
+  margin-top: 15px;
+}
+
+.empty-state p {
+  max-width: 390px;
+  margin: 8px 0 0;
+  color: var(--muted);
+}
+
+.empty-state small {
+  display: block;
+  margin-top: 7px;
+  color: var(--faint);
+  font-size: var(--text-caption);
+  line-height: 1.5;
+}
+
+.compact-empty p {
+  margin-top: 10px;
+  font-size: var(--text-label);
+}
+
+.compact-empty .button-secondary {
+  margin-top: 13px;
+}
+
+.no-results {
+  color: var(--faint);
+  padding: 20px 4px;
+  font-size: var(--text-caption);
+}
+
+.skeleton-list {
+  height: 120px;
+  margin-top: 10px;
+  border-radius: var(--radius-control);
+  background: var(--material-sheen), var(--surface-3);
+  background-size: 200% 100%;
+  /* Keyframes live in the motion layer at the end of this file. */
+  animation: shimmer var(--motion-shimmer-cycle) ease-in-out infinite;
+}
+
+.loading-panel,
+.error-panel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 13px;
+  color: var(--muted);
+  text-align: left;
+}
+
+.loading-panel {
+  flex-direction: column;
+  text-align: center;
+}
+
+.loading-panel strong {
+  color: var(--text);
+  font-size: var(--text-small);
+}
+
+.loading-panel span {
+  color: var(--faint);
+  font-size: var(--text-caption);
+}
+
+.loading-spinner {
+  width: 23px;
+  height: 23px;
+  border: 2px solid var(--line-strong);
+  border-radius: var(--radius-circle);
+  /* Keyframes live in the motion layer at the end of this file. */
+  animation: spin var(--motion-spin-cycle) linear infinite;
+}
+
+.error-panel {
+  max-width: 540px;
+  margin: auto;
+}
+
+.error-panel-icon {
+  color: var(--danger);
+}
+
+.error-panel p {
+  max-width: 450px;
+  margin-bottom: 12px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.agent-title {
+  justify-content: flex-start;
+  gap: 10px;
+}
+
+.agent-header h2 {
+  font-size: var(--text-subheading);
+}
+
+.agent-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--faint);
+}
+
+.agent-status-ready {
+  color: var(--success);
+}
+
+/* 未就绪。这条规则之前不存在 —— 组件一直带着 `agent-status-idle`，而样式表里
+   从来没有对应规则，于是这个状态只是「碰巧」继承了 .agent-status 的 --faint。
+   继承来的颜色不算契约：谁改一下 .agent-status，这个状态就跟着变，而没人会想到
+   去看 AgentHeader。三档状态现在各有一条明确的规则：
+   active（运行中，带呼吸环）> ready（已就绪）> idle（未启动/预览）。 */
+.agent-status-idle {
+  color: var(--faint);
+}
+
+.agent-status-active {
+  color: var(--accent);
+}
+
+/* A ring that expands and fades reads as "working on it" without moving any
+   pixels of layout, so it never disturbs the row it sits in. The ring itself is
+   the `::after` in the Live and looping section; all this rule has to do is give
+   it something to sit on. */
+.status-pulse {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-circle);
+  background: currentColor;
+  box-shadow: var(--shadow-status);
+}
+
+.agent-empty {
+  display: flex;
+  flex: 1;
+  min-height: 220px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  text-align: center;
+}
+
+.agent-empty strong {
+  margin-top: 13px;
+  color: var(--text);
+}
+
+.agent-empty p {
+  max-width: 220px;
+  margin: 7px 0 0;
+  color: var(--faint);
+}
+
+.agent-entry {
+  line-height: 1.55;
+}
+
+.entry-label,
+.tool-card-label {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--faint);
+  font-size: var(--text-caption);
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.agent-entry-user .entry-label {
+  color: var(--accent);
+}
+
+.agent-entry-assistant {
+  color: var(--text);
+  padding: 0 2px;
+}
+
+/* 应用自己说的话（例如 /help）。刻意做得比 Agent 的回复更轻、更像旁注，
+   以免读者把它当成模型输出。 */
+.agent-entry-system {
+  color: var(--muted);
+  padding: 0 2px;
+}
+
+.agent-entry-system .entry-label {
+  color: var(--faint);
+}
+
+.agent-entry-system-text {
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: var(--text-caption);
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* 一次工具调用就是一张卡片：<details> 同时承载「调用了什么」与「结果如何」。
+   默认展开（open 写在 JSX 上），因为这个面板的意义就是可追溯 —— 把结果
+   藏进一次点击之后，等于让审计变难。左侧色条表达这一步的结局。 */
+.tool-card {
+  display: flex;
+  flex-direction: column;
+  border-left: 2px solid var(--line-strong);
+}
+
+.tool-card > summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+/* 去掉浏览器默认的三角标记：状态色已经说明了这一步的结局，
+   再堆一个与内容无关的箭头只会增加噪声。 */
+.tool-card > summary::-webkit-details-marker {
+  display: none;
+}
+
+.tool-card > summary::marker {
+  content: "";
+}
+
+.tool-card-running { border-left-color: var(--warn-line); }
+.tool-card-success { border-left-color: var(--ok-line); }
+.tool-card-failed { border-left-color: var(--danger-line); }
+.tool-card-cancelled { border-left-color: var(--line-strong); }
+
+/* 执行中的卡片轻微脉动，表示「还在等结果」。
+   这里呼吸的是**文字**，所以用 soft-pulse（纯 opacity），不是呼吸环 —— 给一行
+   文字套一圈描边会让它看起来像一个可点的控件。 */
+.tool-card-running > summary .tool-status {
+  animation: soft-pulse var(--motion-soft-cycle) ease-in-out infinite;
+}
+
+.tool-card code,
+.approval-heading code {
+  color: var(--muted);
+  font-family: var(--font-terminal);
+  font-size: var(--text-caption);
+  overflow-wrap: anywhere;
+}
+
+.agent-error {
+  border: 1px solid var(--danger-line);
+  background: var(--danger-surface);
+  color: var(--danger);
+  padding: 9px;
+  font-size: var(--text-caption);
+  overflow-wrap: anywhere;
+}
+
+.approval-card {
+  border: 1px solid var(--warn-line);
+  padding: 11px;
+}
+
+.approval-heading {
+  justify-content: flex-start;
+  gap: 9px;
+}
+
+.approval-heading > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.approval-heading strong {
+  color: var(--warning);
+  font-size: var(--text-label);
+}
+
+.approval-icon {
+  width: 19px;
+  height: 19px;
+  border: 1px solid var(--warning);
+  border-radius: var(--radius-circle);
+  color: var(--warning);
+  font-size: var(--text-caption);
+  font-weight: 700;
+}
+
+.approval-card p {
+  margin: 10px 0;
+  color: var(--muted);
+  font-size: var(--text-caption);
+  line-height: 1.5;
+}
+
+.approval-facts {
+  margin: 10px 0;
+  padding-left: 18px;
+  color: var(--muted);
+  font-size: var(--text-caption);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.approval-input {
+  margin: 10px 0;
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+
+.approval-input > summary {
+  cursor: pointer;
+  color: var(--info);
+}
+
+.approval-input-json {
+  max-height: 240px;
+  margin: 8px 0 0;
+  padding: 8px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface-2);
+  font-size: var(--text-caption);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.approval-reference {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+
+.approval-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}.approval-button{
+  padding: 6px 9px;
+  font-size: var(--text-caption);
+}
+
+.approval-button-reject {
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--muted);
+}
+
+.approval-button-approve {
+  border: 1px solid var(--warn-line);
+  background: var(--warning);
+  color: var(--muted);
+}.server-row-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+  color: inherit;
+  text-align: left;
+  background: transparent;
+  border: 0;
+}
+.server-list-item .server-row { align-items: stretch; padding: 0; }
+.server-row-actions { display: flex; align-items: center; }
+.server-row-actions button { border: 1px solid var(--line, var(--line)); background: transparent; cursor: pointer; }
+
+/* 服务器删除的行内确认。与对话记录、MCP 设置页的确认条同一套 token 与语言：
+   说明后果 → 取消（默认焦点）→ 破坏性动作。 */
+.server-delete-confirm { display: flex; flex-direction: column; gap: 7px; margin: 6px 0 4px; padding: 9px 10px; border: 1px solid var(--danger-line); border-radius: var(--control-radius); background: var(--danger-surface); }
+.server-delete-confirm p { margin: 0; font-size: 11px; line-height: 1.6; color: var(--text); overflow-wrap: anywhere; }
+.server-delete-confirm-actions { display: flex; justify-content: flex-end; gap: 6px; }
+.server-delete-confirm-danger { color: var(--text); border-color: var(--danger-line); background: var(--warn-surface); }
+.server-delete-confirm [aria-disabled="true"] { opacity: 0.55; cursor: progress; }
+.server-action-delete[aria-disabled="true"] { opacity: 0.55; cursor: progress; }

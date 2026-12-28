@@ -1,0 +1,811 @@
+/* Once the content column becomes compact, preserve card proportions by
+   changing the layout shape instead of squeezing every card thinner. */
+@container (max-width: 620px) {
+  .welcome-steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container (min-width: 621px) {
+  .metric-grid {
+    grid-template-columns: repeat(3, minmax(150px, 1fr));
+  }
+
+  .split-sections {
+    grid-template-columns: repeat(2, minmax(260px, 1fr));
+  }
+
+  .welcome-steps {
+    grid-template-columns: repeat(3, minmax(140px, 1fr));
+  }
+}
+
+/* Agent composer: intentionally mirrors the compact single-card input in the
+   reference UI. Advanced task configuration stays out of the primary path. */
+.agent-conversation {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.agent-input-region {
+  min-width: 0;
+  flex: 0 0 auto;
+}
+
+.agent-input-notices:not(:empty) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.agent-composer {
+  border-top: 1px solid var(--line);
+  background: var(--composer-bg);
+  padding: 10px 12px 12px;
+}
+
+.agent-composer-shell {
+  container: agent-composer / inline-size;
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 94px;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  border: 1px solid var(--edge-subtle);
+  --composer-action-size: 36px;
+  --composer-action-inset: 10px;
+  --composer-radius: calc(var(--radius-card) + var(--radius-control));
+  border-radius: var(--composer-radius);
+  background: var(--composer-surface);
+  box-shadow: none;
+  padding: 18px var(--composer-action-inset) var(--composer-action-inset) 18px;
+}
+
+/* Focus changes the border only; the input surface stays flat and unlit. */
+.agent-composer-shell:focus-within {
+  border-color: var(--edge-emphasis);
+  box-shadow: none;
+}
+
+.agent-composer-shell.is-dragging-attachment {
+  border-color: var(--edge-normal);
+  box-shadow: none;
+}
+
+.agent-composer-drop-target {
+  position: absolute;
+  z-index: 25;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  pointer-events: none;
+  border: 1px dashed var(--muted);
+  border-radius: inherit;
+  background: var(--composer-surface);
+  color: var(--text);
+}
+
+.agent-composer-file-input {
+  display: none;
+}
+
+.agent-composer-attachment-rail { display: flex; min-width: 0; max-width: 100%; align-items: flex-start; flex-wrap: wrap; gap: 8px; }
+
+.agent-composer-attachments {
+  display: flex;
+  align-items: stretch;
+  gap: 7px;
+  max-width: 100%;
+  margin: 0;
+  padding: 0 0 2px;
+  flex-wrap: wrap;
+  list-style: none;
+}
+
+.agent-composer-attachment {
+  display: grid;
+  width: 112px;
+  min-width: 112px;
+  grid-template-columns: 40px minmax(0, 1fr) 20px;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--composer-line);
+  border-radius: var(--radius-control);
+  background: var(--composer-bg);
+  padding: 5px;
+}
+
+.agent-composer-attachment img {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-control);
+  object-fit: cover;
+  background: var(--surface-3);
+}
+
+.agent-composer-image-attachment {
+  position: relative;
+  display: flex;
+  width: 76px;
+  min-width: 76px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+}
+.agent-composer-image-attachment img { width: 76px; height: 76px; border-radius: 12px; }
+.agent-composer-image-attachment > span { padding-inline: 2px; }
+.agent-composer-attachment.agent-composer-image-attachment button {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  background: var(--composer-surface);
+  color: var(--text);
+}
+
+/* 音频附件比图片宽：播放器需要横向空间，而它取代的是那个 40px 的缩略图。 */
+.agent-composer-audio-attachment {
+  width: 220px;
+  min-width: 220px;
+  grid-template-columns: 96px minmax(0, 1fr) 20px;
+}
+
+.agent-composer-audio-attachment audio {
+  width: 96px;
+  height: 32px;
+}
+
+.agent-user-file-attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.agent-user-file-attachment {
+  display: inline-flex;
+  max-width: 320px;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface-3);
+  padding: 6px 9px;
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+
+.agent-user-file-attachment span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agent-composer-attachment > span {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--text-caption);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agent-composer-attachment button {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius-circle);
+  background: transparent;
+  color: var(--faint);
+}
+
+.agent-composer-attachment button:hover:not(:disabled) {
+  background: var(--surface-3);
+  color: var(--text);
+}
+
+.agent-composer-file-attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  max-width: 100%;
+  margin: 0;
+  padding: 0 0 2px;
+  list-style: none;
+}
+
+.agent-composer-file-attachment {
+  display: grid;
+  width: 184px;
+  max-width: 100%;
+  grid-template-columns: 20px minmax(0, 1fr) 20px;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--composer-line);
+  border-radius: var(--radius-control);
+  background: var(--composer-bg);
+  padding: 5px;
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+
+.agent-composer-file-attachment > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agent-composer-file-attachment button {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius-circle);
+  background: transparent;
+  color: var(--faint);
+}
+
+.agent-composer-file-attachment button:hover:not(:disabled) {
+  background: var(--surface-3);
+  color: var(--text);
+}
+
+.agent-composer-attachment-error {
+  margin: -5px 0 0;
+  color: var(--danger, var(--text));
+  font-size: var(--text-caption);
+}
+
+.agent-composer-input {
+  display: block;
+  width: 100%;
+  min-height: 28px;
+  max-height: 120px;
+  resize: none;
+  border: 0;
+  outline: 0;
+  background: var(--composer-surface);
+  color: var(--text);
+  padding: 0;
+  font-size: var(--text-small);
+  line-height: 1.45;
+}
+
+/* 上面那条 `outline: 0` 单独一条压不住全局的 `textarea:focus-visible`：
+   后者带伪类，权重 (0,1,1) 高于 (0,1,0)。而 textarea 属于「可接受键盘输入」
+   的元素，规范要求它即使在鼠标点击/拖动获得焦点时也命中 :focus-visible ——
+   于是每次往输入框里拖一下，文字周围就会被画上一圈 2px 的浅灰方框，
+   看起来像「整块输入框被选中了」，而实际上一个字符都没选中。
+   这里显式取消它，焦点提示改由上面卡片上的 :focus-within 承担。 */
+.agent-composer-input:focus-visible {
+  outline: none;
+}
+
+/* 这两条 ::placeholder 规则随占位提示一起删除 —— 输入框已经没有 placeholder
+   属性了，留着是永不匹配的死规则。 */
+
+/* @ / 候选列表：浮在输入框上方，不挤动下面的工具条。
+   用 absolute 而不是插入文档流，否则每敲一个字弹窗出现/消失都会让整个
+   输入卡片跳动。 */
+.composer-suggestions {
+  position: absolute;
+  z-index: 20;
+  left: 8px;
+  right: 8px;
+  bottom: calc(100% + 6px);
+  max-height: 208px;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--composer-line);
+  border-radius: var(--radius-card);
+  background: var(--composer-surface);
+  box-shadow: var(--shadow-floating);
+}
+
+.composer-suggestion {
+  display: flex;
+  width: 100%;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--muted);
+  padding: 6px 8px;
+  text-align: left;
+  font-size: var(--text-caption);
+}
+
+.composer-suggestion.is-active:not(:disabled) {
+  background: var(--composer-bg);
+  color: var(--text);
+}
+
+.composer-suggestion:disabled {
+  cursor: not-allowed;
+  opacity: var(--opacity-disabled);
+}
+
+.composer-suggestion-name {
+  flex: 0 0 auto;
+  color: var(--composer-accent);
+  font-weight: 600;
+}
+
+.composer-suggestion:disabled .composer-suggestion-name {
+  color: var(--faint);
+}
+
+.composer-suggestion-note {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--faint);
+  font-size: var(--text-caption);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agent-composer-toolbar,
+.agent-composer-toolbar-left,
+.agent-composer-toolbar-right {
+  display: flex;
+  align-items: center;
+}
+
+/* 工具栏必须是一条：右侧发送键掉到第二行时，输入框会凭空长出 40px，
+   整块面板看上去被压扁成一坨。左组允许收缩（模型名省略号），但不换行。 */
+.agent-composer-toolbar {
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+.agent-composer-toolbar-left,
+.agent-composer-toolbar-right {
+  gap: 7px;
+  min-width: 0;
+}
+
+.agent-composer-toolbar-left {
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
+}
+
+.agent-composer-toolbar-right {
+  flex: 0 0 auto;
+  max-width: 100%;
+  margin-left: auto;
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+}
+
+.agent-composer-tool.agent-settings-trigger {
+  display: inline-flex;
+  width: auto;
+  min-width: 0;
+  align-items: center;
+  gap: 3px;
+  padding-inline: 6px;
+  white-space: nowrap;
+}
+
+.agent-settings-trigger.is-readonly {
+  color: var(--text);
+  background: var(--warn-surface);
+}
+
+.agent-composer-tool {
+  display: grid;
+  width: 25px;
+  height: 25px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius-circle);
+  color: var(--text);
+}
+
+.agent-composer-tool:hover:not(:disabled) {
+  background: var(--surface-4);
+  color: var(--text);
+}
+
+/* 这里原本是「帮我批准」勾选框。它把「请求批准」表达成「未勾选」，用户看到的
+   是一个空框，读不出「不勾 = 每次都会问你」；而「帮我批准」的勾选态又和
+   「已经批准了什么」混在一起。现在批准方式是设置面板里的两档选择。 */
+
+.agent-composer-status { display: flex; min-width: 0; align-items: center; gap: 6px; color: var(--faint); font-size: var(--text-caption); }
+.agent-composer .agent-composer-status .agent-status { display: inline-flex; min-height: 28px; padding: 0 4px; border: 0; background: transparent; font-size: inherit; }
+.agent-composer .agent-composer-status .agent-status.is-icon::before { display: none; }
+.agent-composer-status .agent-context-usage { display: inline-flex; align-items: center; gap: 4px; font-size: inherit; }
+.agent-composer-status .agent-token-usage { display: inline-flex; }
+.agent-settings-readonly { display: flex; align-items: center; gap: 8px; font-size: var(--text-caption); color: var(--muted); }
+.agent-settings-readonly input { accent-color: var(--accent); }
+.agent-input-notices:empty { display: none; }
+.agent-composer .agent-input-notices .agent-notice { padding: 0; font-size: var(--text-caption); line-height: 1.5; }
+.agent-composer .agent-input-notices .text-button { font-size: inherit; }
+
+.agent-settings-trigger.is-open {
+  background: var(--surface-4);
+  color: var(--text);
+}
+
+/* 运行设置面板：运行模式与批准方式。
+   用 absolute 浮在输入框上方，与候选列表同一层，避免撑动整个卡片。 */
+.agent-settings-panel {
+  position: absolute;
+  z-index: 21;
+  left: 8px;
+  right: auto;
+  width: min(340px, calc(100% - 16px));
+  bottom: calc(100% + 6px);
+  display: flex;
+  max-height: 60vh;
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+  border: 1px solid var(--composer-line);
+  border-radius: var(--radius-card);
+  background: var(--composer-surface);
+  box-shadow: var(--shadow-floating);
+  padding: 12px;
+}
+
+.agent-settings-upload { display: flex; align-items: center; gap: 10px; border: 0; border-radius: 8px; padding: 10px 8px; background: transparent; color: var(--text); text-align: left; }
+.agent-settings-upload:hover:not(:disabled) { background: var(--surface-4); }
+.agent-settings-permission { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--muted); font-size: var(--text-caption); }
+.agent-settings-permission select { min-width: 0; max-width: 65%; }
+
+.agent-settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.agent-settings-title {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--text-caption);
+  font-weight: 600;
+}
+
+/* Notes use the shared muted tone on the raised composer surface. */
+
+.agent-settings-option {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 3px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: var(--composer-bg);
+  padding: 7px 9px;
+  text-align: left;
+}
+
+.agent-settings-option:hover:not(:disabled) {
+  border-color: var(--focus-line);
+}
+
+.agent-settings-option.is-selected {
+  border-color: var(--composer-accent);
+  background: var(--surface-2);
+}
+
+.agent-settings-option:disabled {
+  opacity: var(--opacity-disabled);
+}
+
+.agent-settings-option-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text);
+  font-size: var(--text-caption);
+  font-weight: 600;
+}
+
+.agent-settings-option.is-selected .agent-settings-option-label {
+  color: var(--text);
+}
+
+/* 「不改动」标记：只读类模式的选项上直接写清楚它意味着什么。 */
+.agent-settings-badge {
+  border: 1px solid var(--warn-line);
+  border-radius: var(--radius-pill);
+  background: var(--warn-surface);
+  color: var(--text);
+  padding: 1px 6px;
+  font-size: var(--text-caption);
+  font-weight: 400;
+}
+
+
+
+/* 模型选择器从 10px 纯文本提权为明确的控件：它是「这次运行用哪个模型」
+   的唯一指示，之前小到几乎看不见，用户无从确认自己选的是什么。
+
+   现在它是自绘的 listbox（见 ModelPicker.tsx），不是原生 <select>：
+   原生控件在关闭态只能显示 option 的完整文本，而模型 ID 常见形如
+   "anthropic/claude-sonnet-4.5" —— 要么把底栏撑到换行，要么被截成省略号，
+   两种都答不出「我现在用的是哪个模型」。自绘之后关闭态只显示模型短名，
+   完整名称留在 title 与列表项里。 */
+.agent-model-picker {
+  position: relative;
+  min-width: 0;
+}
+
+.agent-model-select {
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+  align-items: center;
+  gap: 2px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background: var(--composer-bg);
+  color: var(--text);
+  padding: 4px 6px 4px 10px;
+  font-size: var(--text-caption);
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.agent-model-select:hover:not(:disabled),
+.agent-model-select.is-open {
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+}
+
+/* 关闭态的自适应宽度上限：再长就省略，完整名称由 title 兜底。
+   140px 覆盖了「去掉 vendor 前缀」后最长的常见模型名（约 20 字符），
+   同时给同排的发送按钮留出空间。 */
+.agent-model-value {
+  min-width: 0;
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 键盘焦点环由全局 button:focus-visible 提供，这里不再写 outline，
+   避免又出现「同优先级、靠源码顺序决定谁生效」的老问题。 */
+
+/* ── 滚动条里的焦点环 ───────────────────────────────────────────────────────
+   全局焦点环画在边框盒**外面**（2px 描边 + 2px 偏移）。这一点在滚动容器里会
+   出事：overflow 不是 visible 的元素把绘制裁在自己的 padding box 上，而
+   .server-list / .server-tabs 的 padding 在需要让位的那一侧是 0 —— 于是 Tab 到
+   服务器行或页签时，环被削掉一条边（实测分别少 3px 和 4px）。
+
+   解法不是给容器加内边距（那会把整条工具栏或整个列表推下去，改变版面节奏），
+   而是把这两处的环改成**内缩**：outline-offset 取负值，环画在边框盒里面，
+   任何祖先都裁不到它。选择器的权重也刚好压过全局那条 button:focus-visible。 */
+.server-list .server-row-main:focus-visible,
+.server-tabs .server-tab:focus-visible {
+  outline-offset: -2px;
+}
+
+/* Model menus stay next to their trigger, with compact checked rows. */
+.agent-model-popover {
+  position: absolute;
+  z-index: 22;
+  right: 0;
+  bottom: calc(100% + 6px);
+  width: min(260px, calc(100vw - 48px));
+  border: 1px solid var(--composer-line);
+  border-radius: var(--radius-panel);
+  background: var(--workspace-content-surface);
+  box-shadow: var(--shadow-floating);
+  padding: 6px;
+}
+
+.agent-model-menu-title { margin: 4px 8px 6px; font-size: var(--text-caption); color: var(--faint); }
+.agent-model-menu {
+  max-height: min(280px, 42vh);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.agent-model-option {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 16px;
+  min-width: 0;
+  align-items: center;
+  gap: 3px;
+  border-radius: var(--radius-control);
+  color: var(--text);
+  padding: 7px 8px;
+  font-size: var(--text-caption);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.agent-model-option.is-active {
+  background: var(--material-hover);
+  color: var(--text);
+}
+
+.agent-model-option[aria-selected="true"] .agent-model-option-name {
+  color: var(--text);
+}
+
+.agent-model-option-name {
+  min-width: 0;
+}
+
+.agent-model-option-from {
+  grid-column: 1 / -1;
+  min-width: 0;
+  color: var(--faint);
+  font-size: var(--text-caption);
+}
+
+.agent-model-empty {
+  max-width: 100px;
+  overflow: hidden;
+  color: var(--faint);
+  font-size: var(--text-caption);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 发送按钮：只在有内容时出现，且不再兼任停止。
+   原来发送与停止共用一个图标按钮，导致「没有输入」和「正在运行」都表现为
+   一个禁用的图标 —— 鼠标悬停只看到「禁止」，既点不动也说不清原因。
+   现在它是一枚有文字的按钮，出现即代表真的能发。 */
+.agent-send-button {
+  flex: 0 0 auto;
+  display: grid;
+  width: var(--composer-action-size);
+  min-width: var(--composer-action-size);
+  height: var(--composer-action-size);
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--composer-accent);
+  color: var(--on-accent);
+  padding: 0;
+  font-size: var(--text-caption);
+  font-weight: 600;
+}
+
+.agent-send-button:hover:not(:disabled) {
+  background: var(--composer-accent-hover);
+}
+
+.agent-send-button:disabled {
+  opacity: var(--opacity-disabled);
+}
+
+/* 停止条：只在运行中出现，和发送按钮互斥，各自都有文字说明。
+   中断是安全功能 —— 它不能藏在一个「看着像禁用」的图标后面。 */
+.agent-running-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+
+.agent-running-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-circle);
+  background: var(--composer-accent);
+  /* `soft-pulse` is the motion layer's one looping opacity animation. */
+  animation: soft-pulse var(--motion-soft-cycle) ease-in-out infinite;
+}
+
+.agent-stop-button {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid var(--danger-line);
+  border-radius: var(--radius-pill);
+  background: var(--danger-surface);
+  color: var(--text);
+  padding: 4px 11px;
+  font-size: var(--text-caption);
+}
+
+.agent-stop-button:hover:not(:disabled) {
+  border-color: var(--danger);
+  color: var(--text);
+}
+
+.agent-stop-button:disabled {
+  cursor: not-allowed;
+  opacity: var(--opacity-disabled);
+}
+
+.agent-stop-button.is-closing { animation: pop-exit var(--motion-fast) ease both; }
+
+.agent-composer-input:disabled {
+  cursor: not-allowed;
+  opacity: var(--opacity-disabled);
+}
+
+@media (max-width: 480px) {
+  .agent-composer {
+    padding: 8px;
+  }
+
+  .agent-composer-shell {
+    min-height: 92px;
+    border-radius: var(--composer-radius);
+    padding-left: 12px;
+  }
+
+  /* 极窄屏优先保住左侧那组状态说明，模型名退到更短。 */
+  .agent-model-value {
+    max-width: 86px;
+  }
+}
+
+.agent-role-picker { display: flex; min-width: 0; width: 100%; }
+.agent-role-picker select { width: 100%; min-width: 0; min-height: 28px; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--muted); padding: 3px 20px 3px 6px; font: inherit; font-size: var(--text-caption); text-overflow: ellipsis; cursor: pointer; }
+.agent-role-picker select:hover { background: var(--material-hover); color: var(--text); }
+.agent-role-picker select option, .agent-role-picker select optgroup { background: var(--surface-2); color: var(--text); }
+.agent-reply-meta { display: flex; min-width: 0; flex-wrap: wrap; align-items: baseline; gap: 4px 9px; margin-bottom: 6px; color: var(--faint); font-size: var(--text-caption); line-height: 1.5; }
+.agent-reply-meta strong { color: var(--muted); font-weight: 600; }
+.agent-reply-meta > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+@container agent-composer (max-width: 360px) {
+  .agent-composer-status { margin-left: 0; }
+  .agent-model-value { max-width: 120px; }
+}
+
+@container agent-workspace (max-width: 580px) {
+  .agent-role-picker select { font-size: var(--text-caption); }
+}
+
+.agent-permission-picker, .agent-reasoning-picker { position: relative; min-width: 0; }
+.agent-permission-trigger, .agent-effort-trigger { display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 3px 5px; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--muted); font: inherit; font-size: var(--text-caption); white-space: nowrap; }
+.agent-permission-trigger:hover:not(:disabled), .agent-effort-trigger:hover:not(:disabled) { background: var(--material-hover); color: var(--text); }
+.agent-permission-menu, .agent-effort-menu { position: absolute; z-index: 24; bottom: calc(100% + 10px); border: 1px solid var(--composer-line); border-radius: var(--radius-panel); background: var(--workspace-content-surface); box-shadow: var(--shadow-floating); }
+.agent-permission-menu { left: 0; width: min(300px, calc(100vw - 48px)); padding: 7px; }
+.agent-permission-menu > p { margin: 4px 8px 7px; color: var(--faint); font-size: var(--text-caption); }
+.agent-permission-menu button { display: grid; grid-template-columns: 18px minmax(0, 1fr) 16px; align-items: center; width: 100%; gap: 8px; border: 0; border-radius: var(--radius-control); padding: 8px; background: transparent; color: var(--text); text-align: left; }
+.agent-permission-menu button:hover:not(:disabled) { background: var(--material-hover); }
+.agent-permission-menu button > span { display: grid; gap: 3px; }
+.agent-permission-menu strong { font-size: var(--text-small); font-weight: 500; }
+.agent-permission-menu small { color: var(--faint); font-size: var(--text-caption); line-height: 1.4; }
+.agent-permission-menu button:disabled { opacity: var(--opacity-disabled); }
+.agent-effort-trigger { color: var(--muted); }
+.agent-effort-value { color: var(--reasoning-label); }
+.agent-effort-menu { right: 0; width: min(256px, calc(100vw - 48px)); padding: 10px 12px 9px; }
+.agent-effort-heading { position: relative; display: flex; justify-content: center; min-width: 0; min-height: 24px; margin: 10px 0; padding: 0 24px; text-align: center; color: var(--faint); }
+.agent-effort-heading > .icon-button { position: absolute; top: 0; right: 0; }
+.agent-effort-selection { display: flex; flex-direction: column; align-items: center; min-width: 0; gap: 2px; }
+.agent-effort-selection .agent-model-select { max-width: 100%; padding: 3px 5px; border: 0; background: transparent; }
+.agent-model-picker-inline { width: 100%; }
+.agent-model-picker-inline .agent-model-menu { max-height: min(240px, 30vh); }
+.agent-effort-heading strong { color: var(--reasoning-label); font-size: var(--text-small); font-weight: 500; }
+.agent-effort-menu input[type="range"] { display: block; width: 100%; height: 24px; margin: 0; border: 0; border-radius: var(--radius-pill); padding: 0; appearance: none; background: linear-gradient(to right, var(--reasoning-fill) 0 var(--effort-progress), var(--reasoning-track) var(--effort-progress) 100%); cursor: pointer; }
+.agent-effort-menu input[type="range"]::-webkit-slider-thumb { width: 24px; height: 24px; border: 0; border-radius: var(--radius-circle); appearance: none; background: var(--text); box-shadow: none; }
+.agent-effort-menu input[type="range"]::-moz-range-thumb { width: 24px; height: 24px; border: 0; border-radius: var(--radius-circle); background: var(--text); }
+.agent-effort-stops { display: flex; justify-content: space-between; gap: 8px; margin-top: 7px; font-size: var(--text-caption); color: var(--faint); }
+@container agent-composer (max-width: 420px) {
+  .agent-permission-trigger > span { display: none; }
+  .agent-permission-menu { left: -60px; }
+}

@@ -1,0 +1,9 @@
+id,title,body,tags,updated_at
+INC-1041,Docker 容器退出码 137,"<p>容器被 SIGKILL 终止，<b>最常见原因是 cgroup 内存上限</b>。先用 <code>docker inspect</code> 查看 OOMKilled 字段，再比对 <code>docker stats</code> 的峰值。<br>如果宿主机内存充足仍然被杀，检查是否命中了容器内的 <code>vm.overcommit_memory</code> 策略。</p>","docker,memory",2026-11-20
+INC-1042,Nginx 502 上游超时,"`upstream timed out (110: Connection timed out)` 表示反向代理没有在 proxy_read_timeout 内收到上游响应。先确认上游地址与端口可达，再看上游进程是否被 CPU 或连接数打满。不要直接调大超时掩盖问题。",nginx,2026-11-21
+INC-1043,systemd 单元反复重启,"`Restart=always` 配合 `RestartSec` 会在进程退出后按间隔重启。用 `journalctl -u <unit> -n 200` 找到第一次失败的原因，而不是反复 restart 掩盖崩溃。",systemd,2026-11-22
+INC-1043,systemd 单元反复重启,"`Restart=always` 配合 `RestartSec` 会在进程退出后按间隔重启。用 `journalctl -u <unit> -n 200` 找到第一次失败的原因，而不是反复 restart 掩盖崩溃。",systemd,2026-11-22
+INC-1044,磁盘写满,"no space left on device",disk,2026-11-23
+,,缺少标题的记录会被丢弃,"",2026-11-23
+INC-1045,ＤＮＳ 解析失败（全角字符清理示例）,"<div>全角字母与全角括号在导出时常见，清洗阶段会归一化为半角：ＤＮＳ → DNS。控制字符与零宽空格同样会被移除。</div>",network,2026-11-24
+INC-1046,MySQL 连接数打满,"`ERROR 1040 (HY000): Too many connections` 说明已达到 max_connections。先查 `SHOW PROCESSLIST` 中长时间空闲的连接，再考虑连接池上限与 `wait_timeout`。",mysql,2026-11-25

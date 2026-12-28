@@ -1,0 +1,35 @@
+.memory-library::backdrop { background: #0008; }
+.memory-library { width: min(620px, calc(100% - 40px)); max-height: min(740px, 90vh); flex-direction: column; gap: 12px; padding: 20px; background: #282828; color: var(--text); border: 1px solid var(--line); border-radius: 8px; min-height: 0; }
+.memory-library[open] { display: flex; }
+.memory-library header, .memory-library footer, .memory-toolbar, .memory-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.memory-toolbar { flex-wrap: wrap; }
+.memory-toolbar-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+.memory-library h2 { margin: 0; font-size: 16px; }
+.memory-toolbar [role="group"] { display: flex; gap: 4px; }
+.memory-toolbar [aria-pressed] { padding: 5px 8px; border: 0; background: transparent; color: var(--muted); }
+.memory-toolbar [aria-pressed="true"] { background: var(--material-active); color: var(--text); }
+.memory-content { min-height: 140px; overflow: auto; }
+.memory-content ul { list-style: none; padding: 0; margin: 0; }
+.memory-content li { display: flex; gap: 8px; align-items: start; border-bottom: 1px solid var(--line); }
+.memory-record { flex: 1; min-width: 0; display: grid; gap: 5px; padding: 12px 0; text-align: left; background: transparent; border: 0; color: var(--text); }
+.memory-record-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.memory-badge { font-size: 11px; line-height: 1.4; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--line); color: var(--muted); background: #222; }
+.memory-badge-model { color: var(--text); border-color: var(--accent, var(--line)); }
+.memory-meta-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.memory-expiry-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+.memory-record > span { color: var(--muted); font-size: 12px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.memory-content form, .memory-content label { display: grid; gap: 8px; }
+.memory-content form { gap: 14px; }
+.memory-library input, .memory-library textarea, .memory-library select { width: 100%; padding: 8px 10px; border: 1px solid var(--line); color: var(--text); background: #1d1d1d; border-radius: 5px; box-sizing: border-box; }
+.memory-actions { justify-content: flex-end; }
+.memory-library footer { padding-top: 10px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+
+/* 行内确认条：与 `.agent-history-confirm` 同一套语言（说明 + 取消 + 破坏性动作），
+   因为它就是同一件事——不弹系统窗也照样能说清后果。 */
+.memory-confirm { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-left: 3px solid var(--danger-line); border-radius: var(--control-radius); background: var(--panel-raised); }
+.memory-confirm p { margin: 0; font-size: 12px; line-height: 1.6; color: var(--text); overflow-wrap: anywhere; }
+.memory-confirm-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.memory-confirm-danger { color: var(--text); border-color: var(--danger-line); background: var(--danger-surface); }
+/* 与 `.agent-history-confirm-actions` 同一条规矩：`aria-disabled` 的元素仍可聚焦、
+   仍会收到点击，所以它必须自己看起来是停住的，否则用户会以为点了没反应。 */
+.memory-library [aria-disabled="true"] { opacity: 0.55; cursor: progress; }

@@ -1,0 +1,97 @@
+# dependencies
+node_modules/
+.pnpm-store/
+# pnpm is the pinned package manager (package.json "packageManager"); an npm
+# lockfile here would be stale and could be picked up by Tooling that prefers it.
+package-lock.json
+
+# build output
+dist/
+build/
+out/
+# CTest writes Testing/ next to whatever directory it was invoked from; a stray
+# root-level run (no --test-dir) must not become an untracked commit candidate.
+Testing/
+# packaging output (scripts/package.mjs: staged payload, checksums, manifest)
+target/
+apps/desktop/resources/ssh-service/yukinal-ssh-service
+apps/desktop/resources/ssh-service/yukinal-ssh-service.exe
+apps/desktop/resources/ssh-service/OPENSSL-LICENSE.txt
+*.tsbuildinfo
+.vite/
+coverage/
+
+# env / secrets  (secrets live in the OS credential store, never here)
+.env
+.env.*
+.envrc
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+id_rsa
+id_dsa
+id_ecdsa
+id_ed25519
+secrets/
+.secrets/
+
+# editors / OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# local dev artifacts: dev-server logs and headless-browser screenshots
+.devlogs/
+
+# local runtime state written by the desktop host / sidecar default paths
+# (audit JSONL, SSH test keys, screenshots). Never a repository candidate.
+var/
+
+# local working notes: design drafts and step plans, never committed
+.private/
+.yukinal-dev-data/
+
+# local agent worktrees: per-session checkouts, never part of the repository
+.claude/
+
+# External task input; keep it local and out of release provenance.
+ssh_agent_development_brief.md
+
+# 2.0 SSH rewrite: Python virtualenv, caches and native build trees
+.venv/
+agent/.venv/
+agent/runtime/*
+!agent/runtime/.gitkeep
+__pycache__/
+*.pyc
+.pytest_cache/
+traces/
+native/build/
+native/build-*/
+agent/*.egg-info/
+# control plane: its virtualenv, scratch DBs and editable-install metadata
+services/control-plane/.venv/
+services/control-plane/.tmp/
+services/control-plane/*.egg-info/
+services/control-plane/*.db
+
+# local build/scratch logs: verification transcripts written to the repo root
+# (build/ctest/pnpm/commit/push captures) are throwaway output, never committed.
+build_out.txt
+*.buildlog.txt
+/build*.txt
+/ctest*.txt
+/pnpm*.txt
+/pub*.txt
+/push*.txt
+/commit*.txt
+/test_out.txt

@@ -1,0 +1,120 @@
+name: check
+
+# Build gate on each supported OS: native compile, contract libraries, typecheck,
+# desktop bundle, and repository hygiene.
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+concurrency:
+  group: check-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    name: pnpm check (${{ matrix.os }})
+    if: github.event_name != 'push' || github.ref_type != 'tag'
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@008330803749db0355799c700092d9a85fd074e9 # v6.0.9
+        with:
+          version: 11.8.0
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install Linux system deps (WebKitGTK for the C++ desktop host)
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libsecret-1-dev build-essential curl wget file libssl-dev
+
+      - name: Install OpenSSL 3 (macOS)
+        if: matrix.os == 'macos-15-intel'
+        run: brew install openssl@3
+
+      - name: Add NMake to PATH (Windows)
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        run: |
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+          $vsInstall = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $vsInstall) { throw 'Visual Studio C++ tools were not found.' }
+          $nmake = Get-ChildItem -LiteralPath (Join-Path $vsInstall 'VC\Tools\MSVC') -Directory |
+            Sort-Object Name -Descending |
+            ForEach-Object { Join-Path $_.FullName 'bin\Hostx64\x64\nmake.exe' } |
+            Where-Object { Test-Path -LiteralPath $_ } |
+            Select-Object -First 1
+          if (-not $nmake) { throw 'NMake was not found in the selected Visual Studio installation.' }
+          Add-Content -LiteralPath $env:GITHUB_PATH -Value (Split-Path -Parent $nmake)
+
+      - uses: actions/setup-python@83679a892e2d95755f2dac6acb0bfd1e9ac5d548 # v6.1.0
+        if: matrix.os == 'ubuntu-latest'
+        with:
+          python-version: "3.11"
+
+      - name: Create Python Agent test environment (Linux)
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          python -m venv agent/.venv
+          ./agent/.venv/bin/python -m pip install -e "agent[agent,models,dev]"
+
+      - name: Configure native build (macOS)
+        if: matrix.os == 'macos-15-intel'
+        run: cmake -S native -B native/build-check -DCMAKE_BUILD_TYPE=Release -DYUKINAL_BUILD_SSH_SERVICE=ON -DYUKINAL_FETCH_DEPS=ON -DOPENSSL_ROOT_DIR="$(brew --prefix openssl@3)"
+
+      - name: Configure native build
+        if: matrix.os != 'macos-15-intel'
+        run: cmake -S native -B native/build-check -DCMAKE_BUILD_TYPE=Release -DYUKINAL_BUILD_SSH_SERVICE=ON -DYUKINAL_FETCH_DEPS=ON
+
+      - name: Build native targets (macOS, Linux)
+        if: matrix.os != 'windows-latest'
+        run: cmake --build native/build-check --config Release --parallel
+
+      - name: Build native targets (Windows)
+        if: matrix.os == 'windows-latest'
+        shell: cmd
+        run: |
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSINSTALLDIR=%%i"
+          call "%VSINSTALLDIR%\VC\Auxiliary\Build\vcvars64.bat"
+          cmake --build native/build-check --config Release
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+
+  advisory:
+    name: dependency advisory audit
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@008330803749db0355799c700092d9a85fd074e9 # v6.0.9
+        with:
+          version: 11.8.0
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Audit JavaScript dependencies
+        run: pnpm audit

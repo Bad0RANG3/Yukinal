@@ -1,0 +1,27 @@
+{
+  "name": "@yukinal/provider-sdk",
+  "version": "2.1.5",
+  "private": true,
+  "type": "module",
+  "description": "Provider-agnostic LLM boundary: LLMProvider interface and provider-name mapping",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@yukinal/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "@types/node": "^26.4.1"
+  },
+  "license": "MIT"
+}

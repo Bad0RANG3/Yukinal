@@ -1,0 +1,28 @@
+{
+  "name": "yukinal",
+  "version": "2.1.5",
+  "private": true,
+  "type": "module",
+  "description": "SSH operations workspace with an approval-gated AI agent and a local RAG index",
+  "packageManager": "pnpm@11.8.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "check": "node scripts/check.mjs",
+    "package": "node scripts/package.mjs",
+    "release:manifest": "node scripts/package.mjs --manifest",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "build:libs": "pnpm --filter \"./packages/**\" --if-present build",
+    "build:python-agent": "node scripts/build-python-agent.mjs",
+    "build:ssh-service": "node scripts/build-ssh-service.mjs",
+    "dev": "node scripts/dev-cpp-host.mjs",
+    "desktop:dev": "pnpm --filter @yukinal/desktop dev",
+    "desktop:dev:cpp": "node scripts/dev-cpp-host.mjs",
+    "clean": "node scripts/clean.mjs"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2"
+  },
+  "license": "MIT"
+}

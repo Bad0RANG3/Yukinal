@@ -1,0 +1,27 @@
+{
+  "name": "@yukinal/shared",
+  "version": "2.1.5",
+  "private": true,
+  "type": "module",
+  "description": "Cross-layer API contracts: types, schemas, events, IPC and sidecar protocol",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "zod": "^4.6.6"
+  },
+  "devDependencies": {
+    "@types/node": "^26.4.1",
+    "typescript": "^7.0.2"
+  },
+  "license": "MIT"
+}

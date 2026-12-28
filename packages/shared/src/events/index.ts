@@ -1,0 +1,229 @@
+/**
+ * System logical event names — the declared event vocabulary.
+ *
+ * These names **are** the channel names. The C++ host keys its subscriber map on the
+ * exact string the UI passes to `listen`, and `BridgeContext::publish_event`
+ * (`native/desktop_host/src/main.cpp:67-71`) hands the emitter's own string straight to
+ * `__YUKINAL_HOST__.dispatchEvent(event, payload)`; a sidecar notification is routed
+ * under `params.type` unchanged (`native/desktop_host/src/ipc_router.cpp:8988-8990`).
+ * There is no separator rewriting between this list and the wire, so a name here is a
+ * name the UI can subscribe to verbatim.
+ *
+ * The vocabulary is *not* a producer census. Several names are declared with no emitter
+ * anywhere in this repository; each entry below records whether it has a producer, a
+ * subscriber, or neither. Keeping a declared name with no producer is a decision (a
+ * reserved name for a capability that is not implemented yet) and is written down as one
+ * rather than left to be discovered.
+ */
+
+import type { Activity } from "../types/activity.js";
+import type { AgentStreamEvent } from "../types/chat.js";
+import type { ServerStatus } from "../types/server.js";
+import type { InvestigationNotificationPolicy } from "../types/schedule.js";
+import type { LocalFileDropEvent, TransferSnapshot } from "../types/file.js";
+
+/*
+ * Per-name producer state, verified by literal scan of `native/**` and `agent/src/**` (the
+ * only two emitters). "No producer" is a state, not an oversight, and each one below says
+ * why it is kept.
+ */
+export const EVENT_NAMES = [
+  // 由 C++ 宿主 `ipc_router.cpp` 在服务器连接/断开/配置变更落库后发布，UI 订阅以即时刷新列表。
+  "server.connected",
+  "server.disconnected",
+  "server.updated",
+  // 有生产者（C-1 的修复）：宿主在 keyboard-interactive 挑战到达时发这一帧
+  // （`desktop_terminal.cpp` 的 `emit("server.auth_challenge", ...)`），UI 的挑战弹窗
+  // （`ServerAuthChallengeModal.tsx:26`）据它回答 `server_auth_respond`。
+  "server.auth_challenge",
+  "mcp.oauth_device_code",
+  "agent.started",
+  "agent.stage",
+  "agent.subagent_task",
+  // 有生产者，但只在模型真的返回公开推理块时才发：`model_agent.py` 的
+  // `_public_content_parts` 把 `thinking` / `reasoning` / `reasoning.summary` 映射为
+  // `agent.thinking`，再由 `_stream_model` 逐块转发；`_record_model_update` 每轮都发
+  // `agent.usage`。所以这两条不是「界面等一个不来的增量」，而是「模型或网关不给推理
+  // 摘要时就不会出现」——差别在于消费者该不该为此显示空状态。
+  "agent.thinking",
+  "agent.text",
+  "agent.usage",
+  "agent.tool_call",
+  "agent.tool_result",
+  "agent.waiting_approval",
+  "agent.approval_expired",
+  "agent.completed",
+  "agent.failed",
+  "terminal.opened",
+  "terminal.data",
+  "terminal.closed",
+  // 由 C++ 宿主 `desktop_terminal.cpp` 的有界终端输出队列（`TerminalOutputQueue`）
+  // 在输出队列溢出或丢弃超长帧时发布，告知终端面板已丢失的帧数。
+  "terminal.output_lost",
+  // 由 C++ 宿主 `ipc_router.cpp` 在写入 `activities` 表并提交后发布，推送给
+  // ActivityFeed / InfrastructureDashboard / ServerOverview / useWorkpageOperations。
+  "activity.created",
+  // 原生值守调度器发布通知及操作元数据，正文留在独立巡检会话。
+  "investigation.schedule_notification",
+  "investigation.schedule_activity",
+  "file.local_dropped",
+  "file.transfer_updated",
+] as const;
+
+export type EventName = (typeof EVENT_NAMES)[number];
+
+/**
+ * The channel name the host expects for a logical event name.
+ *
+ * It is the identity function, and that is the point: the C++ host keys subscriptions on
+ * the exact string it is given and `publish_event` passes the emitter's own string to
+ * `dispatchEvent`, so a name in `EVENT_NAMES` is already the channel. This exists so the
+ * one place that used to *rewrite* the name (a `.`→`:` substitution inherited from a
+ * retired event system) is visible as a deliberate no-op rather than something callers
+ * have to remember not to do.
+ */
+export function eventChannelName(name: EventName): EventName {
+  return name;
+}
+
+export interface ServerConnectedEvent {
+  serverId: string;
+  status: Extract<ServerStatus, "connected">;
+  at: string;
+}
+
+export interface ServerDisconnectedEvent {
+  serverId: string;
+  reason: "user" | "transport" | "keepalive" | "error";
+  at: string;
+}
+
+export interface ServerUpdatedEvent {
+  serverId: string;
+  status: ServerStatus;
+  capabilitiesChanged: boolean;
+  at: string;
+}
+
+export interface ServerAuthPrompt {
+  prompt: string;
+  /** `false` requests a non-echoed secret; the UI must mask this input. */
+  echo: boolean;
+}
+
+/** A server-issued second-factor challenge awaiting one bounded UI response. */
+export interface ServerAuthChallengeEvent {
+  authId: string;
+  serverId: string;
+  username: string;
+  host: string;
+  name: string;
+  instructions: string;
+  prompts: ServerAuthPrompt[];
+  expiresAt: string;
+}
+
+/**
+ * One in-flight RFC 8628 device authorization, announced so the UI can show the
+ * `user_code` and the verification link while the host polls.
+ *
+ * This is a *display* event, not a prompt: there is nothing for the user to answer
+ * here. The terminal state arrives as the result of the `mcp_oauth_connect` call that
+ * is already waiting, and the flow is stopped with `mcp_oauth_cancel`.
+ *
+ * `userCode` and the verification URLs are remote text from the authorization server.
+ * The UI may show them and hand the URL to the OS opener; it must not parse them into
+ * anything else.
+ */
+export interface McpOAuthDeviceCodeEvent {
+  serverId: string;
+  userCode: string;
+  /** Where the user types the code. Never contains the code itself. */
+  verificationUri: string;
+  /** Same URL with the code already embedded; preferred when the server sends it. */
+  verificationUriComplete?: string;
+  expiresAt: string;
+}
+
+export interface TerminalOpenedEvent {
+  terminalSessionId: string;
+  serverId: string;
+  cols: number;
+  rows: number;
+}
+
+/** Stream bytes: the only per-keystroke channel. Payload `data` is UTF-8 (MVP). */
+export interface TerminalDataEvent {
+  terminalSessionId: string;
+  data: string;
+}
+
+/**
+ * A broadcast gap: the UI fell behind and `missedEvents` terminal frames were dropped
+ * before it could read them.
+ *
+ * It is deliberately **not** per-session (the host's broadcast channel is global) and
+ * deliberately not an error: losing output under a flood is expected, and the honest
+ * response is to say so rather than to silently stop forwarding forever (ADR: the
+ * terminal must survive `Lagged` instead of ending its forwarding task).
+ */
+export interface TerminalOutputLostEvent {
+  missedEvents: number;
+}
+
+export interface TerminalClosedEvent {
+  terminalSessionId: string;
+  exitCode: number | null;
+}
+
+/** A scheduler notification that survived the configured policy gate. */
+export interface InvestigationScheduleNotificationEvent {
+  scheduleId: string;
+  scheduleRunId: string;
+  taskId: string;
+  outcome: "changed" | "failed" | "baseline" | "no_change" | "insufficient_evidence";
+  notificationPolicy: InvestigationNotificationPolicy;
+  title: string;
+  evidenceIds: string[];
+  findingId?: string;
+  briefId?: string;
+  at: string;
+}
+
+/** Background operation metadata; no transcript text or foreground navigation. */
+export interface InvestigationScheduleActivityEvent {
+  scheduleId: string;
+  runId: string;
+  taskId: string;
+  sessionId: string;
+  serverId: string | null;
+  goal: string;
+  stage: "starting" | "thinking" | "running_tool" | "waiting_approval" | "completed" | "failed" | "interrupted";
+  tool?: { callId: string; name: string; finished: boolean };
+  usage?: import("../types/chat.js").AgentTokenUsage;
+  at: string;
+}
+
+export type { LocalFileDropEvent };
+
+export interface FileTransferUpdatedEvent {
+  transfer: TransferSnapshot;
+}
+
+/** UI-facing envelope: every event on the wire is one of these. */
+export type YukinalEvent =
+  | { name: "server.connected"; payload: ServerConnectedEvent }
+  | { name: "server.disconnected"; payload: ServerDisconnectedEvent }
+  | { name: "server.updated"; payload: ServerUpdatedEvent }
+  | { name: "server.auth_challenge"; payload: ServerAuthChallengeEvent }
+  | { name: "mcp.oauth_device_code"; payload: McpOAuthDeviceCodeEvent }
+  | { name: "terminal.opened"; payload: TerminalOpenedEvent }
+  | { name: "terminal.data"; payload: TerminalDataEvent }
+  | { name: "terminal.closed"; payload: TerminalClosedEvent }
+  | { name: "terminal.output_lost"; payload: TerminalOutputLostEvent }
+  | { name: "activity.created"; payload: Activity }
+  | { name: "investigation.schedule_notification"; payload: InvestigationScheduleNotificationEvent }
+  | { name: "investigation.schedule_activity"; payload: InvestigationScheduleActivityEvent }
+  | { name: "file.local_dropped"; payload: LocalFileDropEvent }
+  | { name: "file.transfer_updated"; payload: FileTransferUpdatedEvent }
+  | { name: "agent.subagent_task" | "agent.started" | "agent.stage" | "agent.thinking" | "agent.text" | "agent.usage" | "agent.tool_call" | "agent.tool_result" | "agent.waiting_approval" | "agent.approval_expired" | "agent.completed" | "agent.failed"; payload: AgentStreamEvent };

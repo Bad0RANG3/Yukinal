@@ -1,0 +1,40 @@
+Yukinal
+Copyright (c) 2026 Bad0RANG3 <badorangeovo@Outlook.com>
+
+Yukinal is distributed under the MIT License. The full license text is in
+LICENSE. This notice is supplemental attribution information and does not add
+restrictions to the MIT License.
+
+Third-party components remain under their own licenses. In particular, the
+bundled font files under apps/desktop/src/assets/fonts include JetBrains Mono,
+a Nerd Font variant, and Orbitron. They are distributed under the SIL Open Font
+License 1.1; see https://scripts.sil.org/OFL for the license text and
+https://github.com/JetBrains/JetBrainsMono and
+https://github.com/theleagueof/orbitron for the upstream projects. The Orbitron
+license text ships beside the font as
+`apps/desktop/src/assets/fonts/Orbitron-OFL.txt`.
+
+The repository also vendors `vendor/picomatch` (MIT License, Jon Schlinkert)
+with a local backport patch for GHSA-fc5q-39xc-vjpf.
+
+The remaining dependencies are governed by the license files and notices
+provided by their respective authors and package distributions.
+
+The native C++ SSH service and desktop host fetch these pinned source
+dependencies at configure time:
+
+- libssh2 (commit `f216bbe3aa5e`, post-1.11.1) — BSD 3-Clause license; https://github.com/libssh2/libssh2
+- nlohmann/json 3.11.3 — MIT license; https://github.com/nlohmann/json
+- cpp-httplib 0.18.3 — MIT license; https://github.com/yhirose/cpp-httplib
+- OpenSSL 3.5.9 — Apache License 2.0; https://www.openssl.org/source/
+- SQLite amalgamation 3.54.0.0 — Public Domain; https://www.sqlite.org/
+- webview/webview (commit `3ab4b5d72243`) — MIT license; https://github.com/webview/webview
+- Microsoft WebView2 SDK 1.0.2903.40 (Windows) — Microsoft WebView2 redistributable terms
+
+The OpenSSL license text is packaged beside the C++ SSH service as
+`$RESOURCE/ssh-service/OPENSSL-LICENSE.txt`.
+
+The packaged desktop application embeds a C++ host and a frozen Python Agent
+runtime; it does not bundle Node.js. Third-party Python distributions included
+in the frozen Agent are collected into
+`$RESOURCE/python-agent/THIRD_PARTY_LICENSES.txt` during the package build.

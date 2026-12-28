@@ -1,0 +1,27 @@
+{
+  "name": "@yukinal/agent-sdk",
+  "version": "2.1.5",
+  "private": true,
+  "type": "module",
+  "description": "Typed client for the agent sidecar over JSON-RPC and NDJSON",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@yukinal/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^26.4.1",
+    "typescript": "^7.0.2"
+  },
+  "license": "MIT"
+}

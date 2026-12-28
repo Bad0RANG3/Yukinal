@@ -1,0 +1,32 @@
+services:
+  nginx-gateway:
+    image: nginx:1.27-alpine
+    container_name: yukinal-eval-nginx
+    ports:
+      - "127.0.0.1:18080:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - upstream-app
+    restart: unless-stopped
+
+  upstream-app:
+    image: python:3.11-slim
+    container_name: yukinal-eval-upstream
+    command:
+      - python
+      - -c
+      - |
+        import http.server, os, time
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                delay = float(os.environ.get("FAULT_DELAY_SEC", "0"))
+                if delay > 0:
+                    time.sleep(delay)
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(b"ok\n")
+        http.server.HTTPServer(("0.0.0.0", 8081), Handler).serve_forever()
+    environment:
+      FAULT_DELAY_SEC: "${FAULT_DELAY_SEC:-0}"
+    restart: unless-stopped
